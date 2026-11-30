@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as Linking from 'expo-linking';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Platform,
@@ -45,20 +45,24 @@ export default function ResetPassword() {
   const [error, setError] = useState<string | null>(null);
   const [complete, setComplete] = useState(false);
 
+  // The route's own query is the reliable source for the link. Linking's URL
+  // misses a link that arrives while the app is already running (the event
+  // fires before this screen mounts), and getInitialURL() keeps returning the
+  // link that first launched the app — an already-spent token on a later visit.
+  const search = useLocalSearchParams<{
+    token_hash?: string;
+    type?: string;
+    code?: string;
+    error?: string;
+    error_description?: string;
+  }>();
+  const params = recoveryParamsFor(search, url);
+  const paramsKey = JSON.stringify(params);
+
   useEffect(() => {
     let active = true;
 
     async function restoreRecoverySession() {
-      const recoveryUrl = url ?? (await Linking.getInitialURL());
-      if (!recoveryUrl) {
-        if (active) {
-          setRecoveryState('invalid');
-          setLinkError('This password-reset link is missing or has expired.');
-        }
-        return;
-      }
-
-      const params = parseRecoveryParams(recoveryUrl);
       if (params.error) {
         if (active) {
           setRecoveryState('invalid');
@@ -67,7 +71,7 @@ export default function ResetPassword() {
         return;
       }
 
-      if (!params.tokenHash && !params.code && !(params.accessToken && params.refreshToken)) {
+      if (!credentialKey(params)) {
         if (active) {
           setRecoveryState('invalid');
           setLinkError('This password-reset link is missing or has expired.');
@@ -79,7 +83,7 @@ export default function ResetPassword() {
       // spend the one-time link, so ask first and leave it untouched.
       if (Platform.OS === 'web' && isMobileBrowser()) {
         if (active) {
-          setPending({ params, appUrl: toAppResetUrl(recoveryUrl) });
+          setPending({ params, appUrl: appResetUrlFor(params, url) });
           setRecoveryState('choose');
         }
         return;
@@ -93,7 +97,9 @@ export default function ResetPassword() {
     return () => {
       active = false;
     };
-  }, [url]);
+    // paramsKey stands in for params, which is rebuilt every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paramsKey]);
 
   function applyResult(ok: boolean) {
     if (!ok) {
@@ -291,10 +297,40 @@ function Rule({ ok, children }: { ok: boolean; children: string }) {
 }
 
 /**
+ * One verification per link. The token is single-use, so a second call for
+ * the same link — a re-render, a remount, the URL arriving twice — would fail
+ * and replace a working form with "expired". Later calls share the first one.
+ */
+const attempts = new Map<string, Promise<boolean>>();
+
+/** For tests: forget earlier verifications. */
+export function forgetRecoveryAttempts() {
+  attempts.clear();
+}
+
+function credentialKey(params: RecoveryParams): string | null {
+  if (params.tokenHash) return `hash:${params.tokenHash}`;
+  if (params.code) return `code:${params.code}`;
+  if (params.accessToken && params.refreshToken) return `tokens:${params.accessToken}`;
+  return null;
+}
+
+/**
  * Signs in with whichever credential the link carries: a `token_hash` from
  * the TEI email template, a PKCE `code`, or implicit-flow hash tokens.
  */
-async function startRecoverySession(params: RecoveryParams): Promise<boolean> {
+function startRecoverySession(params: RecoveryParams): Promise<boolean> {
+  const key = credentialKey(params);
+  if (!key) return Promise.resolve(false);
+  let attempt = attempts.get(key);
+  if (!attempt) {
+    attempt = verifyRecovery(params);
+    attempts.set(key, attempt);
+  }
+  return attempt;
+}
+
+async function verifyRecovery(params: RecoveryParams): Promise<boolean> {
   const result = params.tokenHash
     ? await supabase.auth.verifyOtp({ token_hash: params.tokenHash, type: 'recovery' })
     : params.code
@@ -306,6 +342,42 @@ async function startRecoverySession(params: RecoveryParams): Promise<boolean> {
           })
         : { error: { message: 'missing credentials' } };
   return !result.error;
+}
+
+/**
+ * The link's credentials: the route's query parameters first, then the URL —
+ * only for what a query cannot carry (implicit-flow tokens in the fragment)
+ * and only when that URL is a reset link at all.
+ */
+export function recoveryParamsFor(
+  search: Record<string, string | string[] | undefined>,
+  url: string | null,
+): RecoveryParams {
+  const one = (k: string) => {
+    const v = search[k];
+    return (Array.isArray(v) ? v[0] : v) ?? null;
+  };
+  const error = one('error_description') ?? one('error');
+  const fromRoute: RecoveryParams = {
+    tokenHash: one('type') === 'recovery' ? one('token_hash') : null,
+    code: one('code'),
+    accessToken: null,
+    refreshToken: null,
+    error: error ? error.replace(/\+/g, ' ') : null,
+  };
+  if (fromRoute.error || fromRoute.tokenHash || fromRoute.code) return fromRoute;
+  if (url && /reset-password/.test(url)) return parseRecoveryParams(url);
+  return fromRoute;
+}
+
+/** The app link for "Open in the TEI app", rebuilt if the URL is unknown. */
+function appResetUrlFor(params: RecoveryParams, url: string | null): string {
+  if (url && /reset-password/.test(url)) return toAppResetUrl(url);
+  if (params.tokenHash) {
+    return `${APP_RESET_URL}?token_hash=${encodeURIComponent(params.tokenHash)}&type=recovery`;
+  }
+  if (params.code) return `${APP_RESET_URL}?code=${encodeURIComponent(params.code)}`;
+  return APP_RESET_URL;
 }
 
 /** iPhone, iPad (including iPadOS's desktop user agent) or Android browser. */

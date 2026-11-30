@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { renderScreen } from '../helpers/render';
 
 const mockUseURL = jest.fn<string | null, []>(() =>
@@ -35,7 +35,14 @@ jest.mock('../../src/auth', () => ({
 }));
 
 import { Platform } from 'react-native';
-import ResetPassword, { parseRecoveryParams, toAppResetUrl } from '../../app/reset-password';
+import ResetPassword, {
+  forgetRecoveryAttempts,
+  parseRecoveryParams,
+  recoveryParamsFor,
+  toAppResetUrl,
+} from '../../app/reset-password';
+
+const mockSearch = useLocalSearchParams as jest.Mock;
 
 /** The link the TEI recovery email template produces. */
 const EMAIL_LINK =
@@ -62,6 +69,8 @@ beforeEach(() => {
   mockOpenURL.mockClear();
   mockCompletePasswordReset.mockReset();
   mockCompletePasswordReset.mockResolvedValue(null);
+  mockSearch.mockReturnValue({});
+  forgetRecoveryAttempts();
 });
 
 afterEach(() => {
@@ -185,5 +194,62 @@ describe('app/reset-password.tsx — TEI email link and the app hand-off', () =>
 
     await waitFor(() => expect(mockVerifyOtp).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('OPEN IN THE TEI APP')).toBeNull();
+  });
+});
+
+describe('app/reset-password.tsx — a link that arrives while the app is open', () => {
+  it('reads the token from the route query, not the stale launch URL', async () => {
+    // The app was already running: Linking still reports the URL that first
+    // launched it, while the router has the new link's query.
+    mockUseURL.mockReturnValue(
+      'https://tei-app-blue.vercel.app/reset-password?token_hash=old&type=recovery',
+    );
+    mockSearch.mockReturnValue({ token_hash: 'fresh', type: 'recovery' });
+    renderScreen(<ResetPassword />);
+
+    await waitFor(() =>
+      expect(mockVerifyOtp).toHaveBeenCalledWith({ token_hash: 'fresh', type: 'recovery' }),
+    );
+    expect(mockVerifyOtp).toHaveBeenCalledTimes(1);
+    expect(await screen.findByPlaceholderText('New password')).toBeTruthy();
+  });
+
+  it('works when Linking never saw the link at all', async () => {
+    mockUseURL.mockReturnValue(null);
+    mockSearch.mockReturnValue({ token_hash: 'fresh', type: 'recovery' });
+    renderScreen(<ResetPassword />);
+
+    expect(await screen.findByPlaceholderText('New password')).toBeTruthy();
+    expect(mockVerifyOtp).toHaveBeenCalledWith({ token_hash: 'fresh', type: 'recovery' });
+  });
+
+  it('verifies a link once, even when the screen mounts again', async () => {
+    mockSearch.mockReturnValue({ token_hash: 'once', type: 'recovery' });
+    const first = renderScreen(<ResetPassword />);
+    expect(await screen.findByPlaceholderText('New password')).toBeTruthy();
+    first.unmount();
+
+    // A second verify of a spent token would fail; it must not be sent.
+    mockVerifyOtp.mockResolvedValue({ data: {}, error: { message: 'used' } });
+    renderScreen(<ResetPassword />);
+    expect(await screen.findByPlaceholderText('New password')).toBeTruthy();
+    expect(mockVerifyOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a non-reset URL when the route has no credentials', () => {
+    expect(recoveryParamsFor({}, 'tei://login')).toEqual({
+      tokenHash: null,
+      code: null,
+      accessToken: null,
+      refreshToken: null,
+      error: null,
+    });
+  });
+
+  it('passes a link error from the route through', async () => {
+    mockSearch.mockReturnValue({ error_description: 'Email+link+is+invalid+or+has+expired' });
+    renderScreen(<ResetPassword />);
+    expect(await screen.findByText('Email link is invalid or has expired')).toBeTruthy();
+    expect(mockVerifyOtp).not.toHaveBeenCalled();
   });
 });
