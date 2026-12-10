@@ -1,4 +1,11 @@
-import { adminClient, json, stripeGet, syncStripeSubscription, type StripeSubscription } from '../_shared/billing.ts';
+import {
+  AccountGoneError,
+  adminClient,
+  json,
+  stripeGet,
+  syncStripeSubscription,
+  type StripeSubscription,
+} from '../_shared/billing.ts';
 
 function constantTimeEqual(left: string, right: string): boolean {
   if (left.length !== right.length) return false;
@@ -45,15 +52,21 @@ Deno.serve(async (req) => {
     if (existingEventError) throw existingEventError;
     if (existingEvent) return json({ received: true, duplicate: true });
 
-    if (event.type === 'checkout.session.completed' && event.data.object.mode === 'subscription') {
-      const subscriptionId = event.data.object.subscription;
-      if (subscriptionId) await syncStripeSubscription(await stripeGet(`subscriptions/${subscriptionId}`));
-    } else if (
-      event.type === 'customer.subscription.created' ||
-      event.type === 'customer.subscription.updated' ||
-      event.type === 'customer.subscription.deleted'
-    ) {
-      await syncStripeSubscription(event.data.object);
+    try {
+      if (event.type === 'checkout.session.completed' && event.data.object.mode === 'subscription') {
+        const subscriptionId = event.data.object.subscription;
+        if (subscriptionId) await syncStripeSubscription(await stripeGet(`subscriptions/${subscriptionId}`));
+      } else if (
+        event.type === 'customer.subscription.created' ||
+        event.type === 'customer.subscription.updated' ||
+        event.type === 'customer.subscription.deleted'
+      ) {
+        await syncStripeSubscription(event.data.object);
+      }
+    } catch (error) {
+      // The account was deleted (delete-account cancels the subscription
+      // first): nothing left to update, so record the event and move on.
+      if (!(error instanceof AccountGoneError)) throw error;
     }
 
     // Record the event only after the Stripe state is safely reflected in TEI.

@@ -58,6 +58,14 @@ npm run build:web
   do not restore any client-controlled entitlement update.
 - Elemental accounts intentionally do not persist session history. Paid tiers
   do.
+- Sessions carry optional `notes_title` / `notes` (migration `0011`, max 80 /
+  2000 characters), entered from the SAVE pop-up and edited from "Review
+  Session Notes"; `updateSession` never touches them.
+- Account deletion (App Store 5.1.1(v)) goes through the `delete-account` Edge
+  Function: it cancels any live Stripe subscription, removes the member's
+  waitlist row, then deletes the auth user, which cascades to profiles,
+  sessions, plans and subscriptions. The Stripe webhook acknowledges events for
+  deleted accounts (`AccountGoneError`) instead of retrying them.
 - Review is tiered: Basic can inspect neutral monthly saved scores and weekly
   totals; Premium also receives planned-target colors, saved-session details,
   and current week/month/quarter/semi-annual/year aggregate valuation.

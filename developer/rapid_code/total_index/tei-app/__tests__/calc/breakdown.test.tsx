@@ -16,6 +16,7 @@ import {
 } from '../../src/lib/tei';
 import { colors } from '../../src/theme';
 import { makeAuth, renderCalc } from '../helpers/calcRender';
+import { pressSaveSkippingNotes } from '../helpers/save';
 
 jest.mock('../../src/lib/supabase', () => ({ supabase: {} }));
 jest.mock('../../src/auth', () => ({ useAuth: jest.fn() }));
@@ -288,7 +289,7 @@ describe('breakdown calculator — save', () => {
     renderCalc(<BreakdownCalculator />, { seed: REFERENCE });
 
     pressCalculate();
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
 
     await new Promise((r) => setImmediate(r));
     expect(saveSession).toHaveBeenCalledWith(

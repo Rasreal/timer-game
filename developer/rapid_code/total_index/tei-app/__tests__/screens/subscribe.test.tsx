@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { renderScreen } from '../helpers/render';
 
@@ -11,13 +12,11 @@ const mockChangeSubscription = jest.fn();
 const mockJoin = jest.fn();
 const mockAuth: { profile: { tier: string } | null } = { profile: null };
 
-jest.mock('expo-linking', () => ({ createURL: jest.fn(() => 'tei://subscribe') }));
-jest.mock('react-native-webview', () => {
-  const { View } = require('react-native');
-  return ({ source, ...props }: { source: { uri: string } }) => (
-    <View testID="stripe-webview" accessibilityLabel={source.uri} {...props} />
-  );
-});
+const mockOpenURL = jest.fn();
+jest.mock('expo-linking', () => ({
+  createURL: jest.fn(() => 'tei://subscribe'),
+  openURL: (...args: unknown[]) => mockOpenURL(...args),
+}));
 jest.mock('../../src/auth', () => ({
   useAuth: () => ({ reloadProfile: mockReloadProfile, profile: mockAuth.profile }),
 }));
@@ -38,6 +37,12 @@ import Subscribe from '../../app/subscribe';
 
 const searchParams = useLocalSearchParams as jest.MockedFunction<typeof useLocalSearchParams>;
 
+/** Captures the screen's AppState listener so a test can bring TEI back to the foreground. */
+let appStateListener: ((state: AppStateStatus) => void) | null = null;
+function returnToApp() {
+  act(() => appStateListener?.('active'));
+}
+
 beforeEach(() => {
   mockReloadProfile.mockReset();
   mockGetSubscription.mockReset().mockResolvedValue({ data: { subscription: null }, error: null });
@@ -50,6 +55,12 @@ beforeEach(() => {
   mockChangeSubscription.mockReset();
   mockJoin.mockReset().mockResolvedValue({ error: null });
   mockAuth.profile = null;
+  mockOpenURL.mockReset().mockResolvedValue(true);
+  appStateListener = null;
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    appStateListener = listener as (state: AppStateStatus) => void;
+    return { remove: jest.fn() } as never;
+  });
   searchParams.mockReturnValue({ tier: 'basic' } as never);
 });
 
@@ -63,6 +74,70 @@ describe('app/subscribe.tsx', () => {
     await waitFor(() => expect(mockCreateCheckout).toHaveBeenCalledWith(
       'basic', 'tei://subscribe', 'tei://subscribe',
     ));
+  });
+
+  it('opens Stripe Checkout in the external browser, not inside the app', async () => {
+    renderScreen(<Subscribe />);
+    fireEvent.press(await screen.findByLabelText('Subscribe to TEI Basic'));
+
+    await waitFor(() => expect(mockOpenURL).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_123'));
+    expect(await screen.findByText(/Stripe’s secure checkout is open in Safari/)).toBeTruthy();
+    expect(screen.queryByTestId('stripe-webview')).toBeNull();
+  });
+
+  it('checks the payment when the user switches back to TEI without the return link', async () => {
+    renderScreen(<Subscribe />);
+    fireEvent.press(await screen.findByLabelText('Subscribe to TEI Basic'));
+    await waitFor(() => expect(mockOpenURL).toHaveBeenCalled());
+
+    returnToApp();
+
+    await waitFor(() => expect(mockConfirmCheckout).toHaveBeenCalledWith('cs_test_123'));
+    expect(await screen.findByText(/We haven’t received your payment yet/)).toBeTruthy();
+    fireEvent.press(screen.getByText('Check payment status'));
+    await waitFor(() => expect(mockConfirmCheckout).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not check a payment when TEI returns to the foreground without a checkout open', async () => {
+    renderScreen(<Subscribe />);
+    await screen.findByLabelText('Subscribe to TEI Basic');
+
+    returnToApp();
+
+    expect(mockConfirmCheckout).not.toHaveBeenCalled();
+  });
+
+  it('says so when the browser cannot be opened', async () => {
+    mockOpenURL.mockRejectedValue(new Error('no browser'));
+    renderScreen(<Subscribe />);
+    fireEvent.press(await screen.findByLabelText('Subscribe to TEI Basic'));
+
+    expect(await screen.findByText('Safari could not be opened. Please try again.')).toBeTruthy();
+  });
+
+  it('shows that a cancelled Checkout took no payment', async () => {
+    searchParams.mockReturnValue({ tier: 'basic', stripe_checkout: 'cancel' } as never);
+    renderScreen(<Subscribe />);
+
+    expect(await screen.findByText('Checkout was cancelled. No payment was made.')).toBeTruthy();
+    expect(mockConfirmCheckout).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the membership after the user returns from the Stripe billing page', async () => {
+    mockGetSubscription.mockResolvedValue({
+      data: { subscription: { tier: 'basic', status: 'active', cancel_at_period_end: false } }, error: null,
+    });
+    mockCreatePortal.mockResolvedValue({
+      data: { portalUrl: 'https://billing.stripe.com/p/session/test' }, error: null,
+    });
+    renderScreen(<Subscribe />);
+    fireEvent.press(await screen.findByLabelText('Manage billing with Stripe'));
+    await waitFor(() => expect(mockOpenURL).toHaveBeenCalledWith('https://billing.stripe.com/p/session/test'));
+    const loadsBefore = mockGetSubscription.mock.calls.length;
+
+    returnToApp();
+
+    await waitFor(() => expect(mockGetSubscription.mock.calls.length).toBe(loadsBefore + 1));
   });
 
   it('opens Stripe Billing Portal for an existing subscription', async () => {

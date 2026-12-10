@@ -63,6 +63,8 @@ export interface Database {
           exercises: number | null;
           circuits: number | null;
           yoga_minutes: number | null;
+          notes_title: string | null;
+          notes: string | null;
           tei: number;
           calculator: string;
           created_at: string;
@@ -79,6 +81,8 @@ export interface Database {
           exercises?: number | null;
           circuits?: number | null;
           yoga_minutes?: number | null;
+          notes_title?: string | null;
+          notes?: string | null;
           tei: number;
           calculator?: string;
           created_at?: string;
@@ -95,6 +99,8 @@ export interface Database {
           exercises?: number | null;
           circuits?: number | null;
           yoga_minutes?: number | null;
+          notes_title?: string | null;
+          notes?: string | null;
           tei?: number;
           calculator?: string;
           created_at?: string;

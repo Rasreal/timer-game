@@ -284,7 +284,9 @@ export default function Review() {
           </View>
 
           <View style={styles.monthRow}>
-            <Text style={styles.monthLabel}>
+            {/* Shrinks rather than crowding the arrows: "September 2026" is
+                wider than a small phone allows at full size. */}
+            <Text style={styles.monthLabel} numberOfLines={1} adjustsFontSizeToFit>
               {cursor.toLocaleString('en-US', { month: 'long' })}{' '}
               <Text style={{ color: colors.orange }}>{cursor.getFullYear()}</Text>
             </Text>
@@ -471,7 +473,7 @@ export default function Review() {
               </Text>
             </Text>
             <Text style={styles.footerHint}>
-              Touch any day on the calendar{'\n'}to see the Total TEI for that
+              Touch any day on the calendar to see the Total TEI for that
               Week.
             </Text>
           </View>
@@ -570,6 +572,8 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   monthLabel: {
+    flex: 1,
+    marginRight: 16,
     color: colors.text,
     fontSize: 40,
     fontWeight: '700',

@@ -550,7 +550,35 @@ describe('entry — helper copy', () => {
     expect(screen.getByText(/EXAMPLE: starting with 20 lbs/)).toBeTruthy();
   });
 
-  it.each(['sets', 'rest', 'exertion', 'exercises', 'circuits', 'yoga'] as RouteKey[])(
+  it('defines Strength Sets with a sprint example (Dec 2026 edits)', () => {
+    openEntry('sets');
+    expect(
+      screen.getByText('Enter the Total Number of Strength Sets in this Training Session'),
+    ).toBeTruthy();
+    expect(screen.getByText(/Strength Sets are any sets of exercise/)).toBeTruthy();
+    expect(screen.getByText(/EXAMPLE: Sprints qualify as Strength Training/)).toBeTruthy();
+    // The defined term is set in bold.
+    expect(screen.getByText('Strength Sets').props.style).toEqual(
+      expect.objectContaining({ fontWeight: '700' }),
+    );
+  });
+
+  it('says rest is between Strength Sets', () => {
+    openEntry('rest');
+    expect(
+      screen.getByText(
+        'Average Number of Seconds YOU Rested between Strength Sets During this Training Session',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('defines Cardio Volume and tells the user what to enter', () => {
+    openEntry('cardio');
+    expect(screen.getByText(/Cardio Volume includes any activity that is Aerobic/)).toBeTruthy();
+    expect(screen.getByText(/enter 43 as the value\./)).toBeTruthy();
+  });
+
+  it.each(['rest', 'exertion', 'exercises', 'circuits', 'yoga'] as RouteKey[])(
     'the %s screen carries no worked example',
     (key) => {
       openEntry(key);

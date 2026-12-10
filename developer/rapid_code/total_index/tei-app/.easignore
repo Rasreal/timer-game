@@ -1,0 +1,32 @@
+# EAS Build uploads this directory; keep it to source only.
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+.DS_Store
+
+# Secrets stay local — the build reads EXPO_PUBLIC_* from EAS environment variables.
+.env
+.env.*
+!.env.example
+supabase/functions/.env
+
+# Local build output and generated native iOS project
+build/
+builds/
+/ios
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.cxx/
+
+# Test output
+coverage/
+test-report/
+jest-html-reporters-attach/
+jest_html_reporters.html
+test-artifacts/
+/supabase/.temp/

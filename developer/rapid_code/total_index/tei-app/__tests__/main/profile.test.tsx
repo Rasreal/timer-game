@@ -13,6 +13,9 @@ jest.mock('../../src/lib/supabase');
 jest.mock('../../src/lib/sessions');
 jest.mock('../../src/lib/plans');
 jest.mock('../../src/auth');
+jest.mock('../../src/lib/account', () => ({ deleteMyAccount: jest.fn(async () => null) }));
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { deleteMyAccount } = require('../../src/lib/account');
 
 const mockedAuth = useAuth as jest.MockedFunction<typeof useAuth>;
 
@@ -436,5 +439,51 @@ describe('Profile', () => {
         'Changing your email needs a confirmation link — not wired up yet.',
       ),
     ).toBeNull();
+  });
+});
+
+describe('Profile — Delete Account (App Store 5.1.1(v))', () => {
+  it('asks for confirmation before deleting', () => {
+    renderMain(<Profile />);
+    fireEvent.press(screen.getByLabelText('Delete account'));
+    expect(screen.getByText('Delete your account?')).toBeTruthy();
+    expect(screen.getByText('This cannot be undone.')).toBeTruthy();
+    expect(deleteMyAccount).not.toHaveBeenCalled();
+  });
+
+  it('KEEP closes the confirmation and deletes nothing', () => {
+    renderMain(<Profile />);
+    fireEvent.press(screen.getByLabelText('Delete account'));
+    fireEvent.press(screen.getByLabelText('Keep account'));
+    expect(screen.queryByText('Delete your account?')).toBeNull();
+    expect(deleteMyAccount).not.toHaveBeenCalled();
+  });
+
+  it('deletes the account on DELETE', async () => {
+    renderMain(<Profile />);
+    fireEvent.press(screen.getByLabelText('Delete account'));
+    fireEvent.press(screen.getByLabelText('Confirm delete account'));
+    await waitFor(() => expect(deleteMyAccount).toHaveBeenCalledTimes(1));
+  });
+
+  it('mentions the subscription only on a paid tier', () => {
+    signedIn({ profile: makeProfile({ tier: 'basic' }) });
+    renderMain(<Profile />);
+    fireEvent.press(screen.getByLabelText('Delete account'));
+    expect(screen.getByText(/subscription is cancelled now/)).toBeTruthy();
+  });
+
+  it('leaves the subscription line out on Elemental', () => {
+    renderMain(<Profile />);
+    fireEvent.press(screen.getByLabelText('Delete account'));
+    expect(screen.queryByText(/subscription is cancelled now/)).toBeNull();
+  });
+
+  it('shows a failure in the confirmation', async () => {
+    (deleteMyAccount as jest.Mock).mockResolvedValueOnce('Network down');
+    renderMain(<Profile />);
+    fireEvent.press(screen.getByLabelText('Delete account'));
+    fireEvent.press(screen.getByLabelText('Confirm delete account'));
+    await waitFor(() => expect(screen.getByText('Network down')).toBeTruthy());
   });
 });

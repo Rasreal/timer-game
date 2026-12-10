@@ -43,7 +43,11 @@ export default function Launch() {
         <View style={{ height: 1, backgroundColor: colors.orange, opacity: 0.9 }} />
 
         <View style={styles.teiRow}>
-          <Text style={styles.totalEffectIndex}>Total Effect Index</Text>
+          {/* Shrinks to fit: on a 360dp Android phone (and a little on the
+              iPhone SE) the right-aligned row ran off the left edge. */}
+          <Text style={styles.totalEffectIndex} numberOfLines={1} adjustsFontSizeToFit>
+            Total Effect Index
+          </Text>
           <Text style={styles.teiBig}>TEI</Text>
         </View>
       </View>
@@ -200,6 +204,7 @@ const styles = StyleSheet.create({
     paddingBottom: 22,
   },
   totalEffectIndex: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 31,
     fontWeight: '700',

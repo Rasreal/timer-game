@@ -16,6 +16,7 @@ import { useAuth } from '../../src/auth';
 import { formatSessionDate, useStore, type SessionDraft } from '../../src/store';
 import { LIMITS } from '../../src/lib/tei';
 import { colors, useAccent, useOnAccentTint } from '../../src/theme';
+import { StatusBarScrim } from '../../src/components/StatusBarScrim';
 
 type VariableKey =
   | 'sets'
@@ -33,7 +34,11 @@ interface VariableConfig {
   heading: string;
   ringLabel: string;
   description: string;
-  example?: string;
+  /**
+   * Smaller paragraphs under the description: definitions and worked
+   * examples. `**word**` is set in bold, as in Ken's mock-ups.
+   */
+  notes?: string[];
   cta: string;
   /** Quick-pick chips shown on the Rest and Yoga screens. */
   presets?: number[];
@@ -49,7 +54,13 @@ const CONFIG: Record<VariableKey, VariableConfig> = {
     field: 'sets',
     heading: 'Total Strength Training Sets',
     ringLabel: 'Sets',
-    description: 'Enter the Total Number of Sets in this Training Session',
+    // Ken's pre-submission edits (Dec 2026): name Strength Sets and say
+    // what counts as one.
+    description: 'Enter the Total Number of Strength Sets in this Training Session',
+    notes: [
+      '**Strength Sets** are any sets of exercise that are not Aerobic in nature – Free Weights, Calisthenics, Machines, etc. – relying primarily on energy production that does not require Oxygen.',
+      '**EXAMPLE:** Sprints qualify as Strength Training in this calculator. Each sprint is a Strength Set because of its short-burst (power) characteristic.',
+    ],
     cta: 'Add SETS to TEI',
     overRange: (v) => v > LIMITS.sets.overAt,
     validate: (v) =>
@@ -62,7 +73,7 @@ const CONFIG: Record<VariableKey, VariableConfig> = {
     heading: 'Average Rest Period',
     ringLabel: 'Seconds',
     description:
-      'Average Number of Seconds YOU Rested between Sets During this Training Session',
+      'Average Number of Seconds YOU Rested between Strength Sets During this Training Session',
     cta: 'Add REST to TEI',
     presets: [30, 60, 90, 120],
     // 0 means "not entered yet"; only a genuinely short rest is flagged.
@@ -92,8 +103,10 @@ const CONFIG: Record<VariableKey, VariableConfig> = {
     ringLabel: 'Minutes',
     description:
       'Total Number of Minutes of Cardiovascular Activity done in this Training Session',
-    example:
-      'EXAMPLE: 10-minute Warm Up walk and a 33-minute run after strength training equals 43 minutes of Cardio Activity (Enter "43")',
+    notes: [
+      '**Cardio Volume** includes any activity that is Aerobic in nature – relying primarily on Oxygen for energy production – the **EFFICIENT** use of Oxygen during the activity.',
+      '**EXAMPLE:** 10-minute Warm Up walk and a 33-minute run after strength training equals 43 minutes of Cardio Activity – enter **43** as the value.',
+    ],
     cta: 'Add CARDIO to TEI',
     // Workbook README: cardio ranges 7-150, red gradient above 65.
     overRange: (v) => v > LIMITS.cardio.overAt,
@@ -110,8 +123,9 @@ const CONFIG: Record<VariableKey, VariableConfig> = {
     ringLabel: 'Breakdowns',
     description:
       'Average Number of Breakdowns of Weight or Micro-Rest for more Repetitions within a Set of an Exercise During this Training Session',
-    example:
-      'EXAMPLE: starting with 20 lbs in each hand, do as many curls as possible until fully exhausted, then quickly drop the 20 lbs and grab the 15 lbs dumbbells and repeat the process, then the 10 lbs... you managed only 2 repetitions, so that set is done. That would be 1 set with 2 Breakdowns (Enter "2")',
+    notes: [
+      '**EXAMPLE:** starting with 20 lbs in each hand, do as many curls as possible until fully exhausted, then quickly drop the 20 lbs and grab the 15 lbs dumbbells and repeat the process, then the 10 lbs... you managed only 2 repetitions, so that set is done. That would be 1 set with 2 Breakdowns (Enter "2")',
+    ],
     cta: 'Add BREAKDOWNS to TEI',
     overRange: (v) => v > LIMITS.breakdowns.overAt,
     validate: (v) =>
@@ -303,13 +317,27 @@ export default function VariableEntry() {
 
         <Text style={styles.description}>{config.description}</Text>
 
-        {config.example && <Text style={styles.example}>{config.example}</Text>}
+        {config.notes?.map((note) => (
+          <Text key={note} style={styles.example}>
+            {boldSegments(note).map((part, i) =>
+              part.bold ? (
+                <Text key={i} style={styles.exampleBold}>
+                  {part.text}
+                </Text>
+              ) : (
+                part.text
+              ),
+            )}
+          </Text>
+        ))}
 
         {config.showSlider && (
           <ExertionSlider value={value ?? 75} onChange={setValue} />
         )}
 
-        <Text style={styles.date}>{formatSessionDate(session.date)}</Text>
+        <Text style={styles.date} numberOfLines={1} adjustsFontSizeToFit>
+          {formatSessionDate(session.date)}
+        </Text>
 
         {config.presets && (
           <>
@@ -357,6 +385,7 @@ export default function VariableEntry() {
           style={{ alignSelf: 'center', minWidth: 264 }}
         />
       </KeyboardAwareScrollView>
+      <StatusBarScrim color={accent} />
     </View>
   );
 }
@@ -418,6 +447,14 @@ function Mark({
   );
 }
 
+/** Split `**bold**` markup into plain and bold runs. */
+export function boldSegments(text: string): { text: string; bold: boolean }[] {
+  return text
+    .split('**')
+    .map((part, i) => ({ text: part, bold: i % 2 === 1 }))
+    .filter((part) => part.text.length > 0);
+}
+
 const styles = StyleSheet.create({
   heading: {
     color: '#111',
@@ -442,6 +479,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginTop: 12,
   },
+  exampleBold: { color: '#111', fontWeight: '700' },
   date: {
     color: '#111',
     fontSize: 26,

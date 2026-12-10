@@ -165,7 +165,9 @@ export default function Home() {
               <Text style={styles.loadError}>{profileError}</Text>
             </Pressable>
           ) : (
-            <Text style={styles.name}>{firstName}</Text>
+            <Text style={styles.name} numberOfLines={1}>
+              {firstName}
+            </Text>
           )}
           <Text style={styles.ready}>Ready to train</Text>
         </View>

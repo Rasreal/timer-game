@@ -5,13 +5,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackArrow, Ellipsis, OutlineButton } from './Chrome';
 import { DatePicker } from './DatePicker';
-import { DeleteSessionButton } from './DeleteSessionButton';
+import { EditSessionLinks, SessionNotesSheet } from './SessionNotes';
 import { useKeyboardLift } from './useKeyboardLift';
 import { useTour } from './Tour';
 import { CALC_SHELL_TOUR } from '../lib/tours';
 import { useAuth } from '../auth';
 import { formatSessionDate, useStore } from '../store';
 import { saveSession, updateSession } from '../lib/sessions';
+import type { SessionNotes } from '../lib/notes';
 import { savePlan } from '../lib/plans';
 import { LIMITS, displayTei, targetForRange, validateSessionInputs,
   type CalculatorId } from '../lib/tei';
@@ -98,6 +99,7 @@ export function CalcShell({
   const [saved, setSaved] = useState(kept?.saved === true);
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [pickingDate, setPickingDate] = useState(false);
+  const [askingNotes, setAskingNotes] = useState(false);
   const accent = useAccent();
 
   // These four calculators ship with TEI Premium only. `profile` is null while
@@ -244,6 +246,16 @@ export function CalcShell({
       return;
     }
 
+    // Ken's Dec 2026 edits: SAVE first asks for optional notes; the pop-up
+    // does the saving.
+    setSaving(false);
+    setAskingNotes(true);
+  }
+
+  /** Insert the new session, with or without notes. Returns an error or null. */
+  async function saveNew(notes: SessionNotes | null): Promise<string | null> {
+    if (!profile || tei === null) return 'Calculate the TEI before saving.';
+    setSaving(true);
     const { error } = await saveSession({
       userId: profile.id,
       // A date the user picked is when the training happened. Otherwise stamp
@@ -260,14 +272,18 @@ export function CalcShell({
       yogaMinutes: saveFields.yogaMinutes ?? null,
       tei: Number(tei.toFixed(2)),
       calculator,
+      notes,
     });
     setSaving(false);
 
-    if (!error) {
-      setSaved(true);
-      setScored({ calculator, inputs: fieldsKey, tei, saved: true });
-    }
-    showToast(error ? `Could not save: ${error}` : `Saved — TEI ${tei.toFixed(2)}`);
+    // The failure shows inside the pop-up, which stays open to retry.
+    if (error) return `Could not save: ${error}`;
+
+    setAskingNotes(false);
+    setSaved(true);
+    setScored({ calculator, inputs: fieldsKey, tei, saved: true });
+    showToast(`Saved — TEI ${tei.toFixed(2)}`);
+    return null;
   }
 
   /** Close an opened session: drop the draft and return to Review. */
@@ -376,7 +392,9 @@ export function CalcShell({
               label="Change session date"
             />
           </View>
-          <Text style={styles.sessionDate}>{formatSessionDate(session.date)}</Text>
+          <Text style={styles.sessionDate} numberOfLines={1} adjustsFontSizeToFit>
+            {formatSessionDate(session.date)}
+          </Text>
         </View>
 
         <DatePicker
@@ -432,7 +450,15 @@ export function CalcShell({
 
         {rangeError && <Text style={styles.rangeError}>{rangeError}</Text>}
 
-        {editing && <DeleteSessionButton id={editing.id} onDeleted={leaveEdit} />}
+        {editing && <EditSessionLinks id={editing.id} onDeleted={leaveEdit} />}
+
+        <SessionNotesSheet
+          visible={askingNotes}
+          mode="new"
+          onClose={() => setAskingNotes(false)}
+          onSave={(notes) => saveNew(notes)}
+          onSkip={() => saveNew(null)}
+        />
       </ScrollView>
       {/* The keypad lift scrolls content up past the status bar; keep the
           clock on black rather than over the score. */}
@@ -466,7 +492,12 @@ function StackedLockup() {
 function BigScore({ value, over }: { value: number; over: boolean }) {
   return (
     <View>
-      <Text style={[styles.bigNumber, { color: over ? colors.red : colors.orange }]}>
+      <Text
+        style={[styles.bigNumber, { color: over ? colors.red : colors.orange }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+      >
         {value}
       </Text>
       <LinearGradient

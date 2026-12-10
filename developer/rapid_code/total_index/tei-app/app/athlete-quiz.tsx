@@ -13,6 +13,7 @@ import {
   quizScore,
 } from '../src/lib/quiz';
 import { colors, useAccent } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /** "What Kind of Athlete Are You?" — Profile ellipsis option (Ken, 30 Oct 2026). */
 export default function AthleteQuiz() {
@@ -27,78 +28,81 @@ export default function AthleteQuiz() {
   const identity = score === null ? null : athleteIdentity(score);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{
-        paddingTop: insets.top + 6,
-        paddingHorizontal: 22,
-        paddingBottom: Math.max(insets.bottom, 16) + 20,
-      }}
-    >
-      <BackArrow onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
-      <Text style={styles.title}>{QUIZ_TITLE}</Text>
-      <Text style={styles.subtitle}>{QUIZ_SUBTITLE}</Text>
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors.bg }}
+        contentContainerStyle={{
+          paddingTop: insets.top + 6,
+          paddingHorizontal: 22,
+          paddingBottom: Math.max(insets.bottom, 16) + 20,
+        }}
+      >
+        <BackArrow onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        <Text style={styles.title}>{QUIZ_TITLE}</Text>
+        <Text style={styles.subtitle}>{QUIZ_SUBTITLE}</Text>
 
-      {score === null || !identity ? (
-        <>
-          {QUIZ.map((q, qi) => (
-            <View key={q.question} style={styles.block}>
-              <Text style={styles.question}>
-                {qi + 1}. {q.question}
+        {score === null || !identity ? (
+          <>
+            {QUIZ.map((q, qi) => (
+              <View key={q.question} style={styles.block}>
+                <Text style={styles.question}>
+                  {qi + 1}. {q.question}
+                </Text>
+                {q.answers.map((answer, ai) => {
+                  const on = answers[qi] === ai;
+                  return (
+                    <Pressable
+                      key={answer}
+                      onPress={() =>
+                        setAnswers((current) => current.map((a, i) => (i === qi ? ai : a)))
+                      }
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={answer}
+                      style={[styles.answer, on && { borderColor: accent }]}
+                    >
+                      <View style={[styles.radio, on && { borderColor: accent }]}>
+                        {on && <View style={[styles.radioDot, { backgroundColor: accent }]} />}
+                      </View>
+                      <Text style={styles.answerText}>{answer}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+
+            <OutlineButton
+              title="See My Result"
+              disabled={!complete}
+              onPress={() => setDone(true)}
+              style={{ marginTop: 24 }}
+            />
+          </>
+        ) : (
+          <View style={styles.block}>
+            {/* Ken's result card: kicker, identity, summary, reflection score */}
+            <View style={[styles.result, { borderColor: accent }]}>
+              <Text style={[styles.kicker, { color: accent }]}>Your ATHLETE IDENTITY</Text>
+              <Text style={styles.identity}>{identity.name}</Text>
+              <Text style={styles.summary}>{identity.summary}</Text>
+              <Text style={styles.reflection}>
+                Reflection score: {score}/{QUIZ_MAX}. {QUIZ_DISCLAIMER}
               </Text>
-              {q.answers.map((answer, ai) => {
-                const on = answers[qi] === ai;
-                return (
-                  <Pressable
-                    key={answer}
-                    onPress={() =>
-                      setAnswers((current) => current.map((a, i) => (i === qi ? ai : a)))
-                    }
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                    accessibilityLabel={answer}
-                    style={[styles.answer, on && { borderColor: accent }]}
-                  >
-                    <View style={[styles.radio, on && { borderColor: accent }]}>
-                      {on && <View style={[styles.radioDot, { backgroundColor: accent }]} />}
-                    </View>
-                    <Text style={styles.answerText}>{answer}</Text>
-                  </Pressable>
-                );
-              })}
             </View>
-          ))}
 
-          <OutlineButton
-            title="See My Result"
-            disabled={!complete}
-            onPress={() => setDone(true)}
-            style={{ marginTop: 24 }}
-          />
-        </>
-      ) : (
-        <View style={styles.block}>
-          {/* Ken's result card: kicker, identity, summary, reflection score */}
-          <View style={[styles.result, { borderColor: accent }]}>
-            <Text style={[styles.kicker, { color: accent }]}>Your ATHLETE IDENTITY</Text>
-            <Text style={styles.identity}>{identity.name}</Text>
-            <Text style={styles.summary}>{identity.summary}</Text>
-            <Text style={styles.reflection}>
-              Reflection score: {score}/{QUIZ_MAX}. {QUIZ_DISCLAIMER}
-            </Text>
+            <OutlineButton
+              title="Take the quiz again"
+              onPress={() => {
+                setAnswers(QUIZ.map(() => null));
+                setDone(false);
+              }}
+              style={{ marginTop: 24 }}
+            />
           </View>
-
-          <OutlineButton
-            title="Take the quiz again"
-            onPress={() => {
-              setAnswers(QUIZ.map(() => null));
-              setDone(false);
-            }}
-            style={{ marginTop: 24 }}
-          />
-        </View>
-      )}
-    </ScrollView>
+        )}
+      </ScrollView>
+      <StatusBarScrim color={colors.bg} />
+    </View>
   );
 }
 

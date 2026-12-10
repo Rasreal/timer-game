@@ -148,6 +148,20 @@ describe('Understanding YOUR Training', () => {
     expect(screen.queryByText('TOTAL EFFECT INDEX')).toBeNull();
   });
 
+  // Dec 2026 QA on an iPhone SE: "PERFORMANCE" broke as "PERFORMANC / E".
+  it('keeps each word of a reason label on one line, shrinking it on a narrow column', () => {
+    renderMain(<TrainingScaleScreen />);
+    fireEvent(screen.getByLabelText('Show Week and Month'), 'valueChange', true);
+    const label = screen.getByText('ATHLETIC\nPERFORMANCE');
+    expect(label).toHaveProp('numberOfLines', 2);
+    expect(label).toHaveProp('adjustsFontSizeToFit', true);
+  });
+
+  it('covers the status bar with the white page', () => {
+    renderMain(<TrainingScaleScreen />);
+    expect(screen.getByTestId('status-bar-scrim')).toHaveStyle({ backgroundColor: '#FFFFFF' });
+  });
+
   it('opens a hint from an information icon', () => {
     renderMain(<TrainingScaleScreen />);
     fireEvent.press(screen.getByLabelText('BREAKING POINT, TEI 26 to 33'));

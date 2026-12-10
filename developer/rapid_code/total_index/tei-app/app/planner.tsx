@@ -23,6 +23,7 @@ import {
 } from '../src/lib/plans';
 import type { CalculatorId } from '../src/lib/tei';
 import { colors, useAccent, useOnAccentTint } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 const DAYS = 7;
 
@@ -330,6 +331,7 @@ export default function Planner() {
           </View>
         </View>
       </Modal>
+      <StatusBarScrim color={accent} />
     </View>
   );
 }
@@ -684,7 +686,10 @@ const styles = StyleSheet.create({
   saveBtn: {
     marginTop: 14,
     alignSelf: 'center',
-    minWidth: 210,
+    // 210 wide where it fits, narrower on a 360dp phone, where a fixed
+    // minimum ran the button under the 7-day total circle.
+    width: 210,
+    maxWidth: '100%',
     paddingVertical: 13,
   },
   modalScrim: {

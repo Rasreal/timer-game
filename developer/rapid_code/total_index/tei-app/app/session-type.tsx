@@ -17,6 +17,7 @@ import {
   type StrengthOption,
 } from '../src/lib/selector';
 import { colors, useAccent, useOnAccentTint } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /**
  * TEI Premium — "5 Types of Training Session Selector".
@@ -65,106 +66,109 @@ export default function SessionType() {
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: accent }}
-      contentContainerStyle={{
-        flexGrow: 1,
-        paddingTop: insets.top + 6,
-        paddingHorizontal: 20,
-        paddingBottom: Math.max(insets.bottom, 12) + 8,
-      }}
-    >
-      <BackArrow
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace('/home')
-        }
-        color={onAccent}
-      />
-
-      <Text style={styles.heading}>This Training Session</Text>
-
-      {/* Ken asked for the screen to finish without scrolling. Stacking the
-          two discs cost ~400pt of the viewport on its own; side by side they
-          keep their bevel, their type and their relative weight (the date disc
-          stays the larger of the two) inside a single ~190pt band. */}
-      <View style={styles.discs}>
-        <BevelCircle
-          size={150}
-          onPress={pickDateTime}
-          label={`Session date, ${sessionMonthYear(session.date)} ${sessionDay(session.date)}`}
-        >
-          <Text style={styles.day}>{sessionDay(session.date)}</Text>
-          <Text style={styles.monthYear}>{sessionMonthYear(session.date)}</Text>
-        </BevelCircle>
-
-        <BevelCircle
-          size={102}
-          onPress={pickDateTime}
-          label={`Session time, ${sessionTime(session.date)}`}
-        >
-          <Text style={styles.time}>{sessionTime(session.date)}</Text>
-        </BevelCircle>
-      </View>
-
-      <Text style={styles.subheading}>Type of Training Session</Text>
-
-      <Text style={styles.instruction}>
-        Select <Text style={styles.instructionBold}>1 Strength Training</Text>{' '}
-        option and/or{' '}
-        <Text style={styles.instructionBold}>1 Aerobic/Cardio Training</Text>{' '}
-        option for this Training Session
-      </Text>
-
-      <Divider style={[styles.rule, { backgroundColor: onAccent }]} />
-
-      <View style={styles.options}>
-        {STRENGTH_OPTIONS.map((option) => (
-          <CheckRow
-            key={option.id}
-            label={option.label}
-            checked={strength === option.id}
-            // Tapping the checked option clears it, so a mis-tap is undoable
-            // without the screen having a "none" row.
-            onPress={() =>
-              setStrength((current) =>
-                current === option.id ? null : option.id,
-              )
-            }
-          />
-        ))}
-
-        <Text style={styles.separator}>-----</Text>
-
-        <CheckRow
-          label={AEROBIC_LABEL}
-          checked={aerobic}
-          onPress={() => setAerobic((v) => !v)}
-        />
-      </View>
-
-      <View style={{ flex: 1, minHeight: 8 }} />
-
-      <DarkButton
-        title="Go To TEI Calculator"
-        onPress={go}
-        disabled={!target}
-        style={{ alignSelf: 'center', minWidth: 264 }}
-      />
-
-      <DatePicker
-        visible={pickingDate}
-        title="This Training Session"
-        value={new Date(session.date)}
-        // A session is logged after the fact, so it can never be in the future.
-        maxDate={new Date()}
-        withTime
-        onCancel={() => setPickingDate(false)}
-        onConfirm={(d) => {
-          setPickingDate(false);
-          setSessionDate(d.toISOString());
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={{ backgroundColor: accent }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: insets.top + 6,
+          paddingHorizontal: 20,
+          paddingBottom: Math.max(insets.bottom, 12) + 8,
         }}
-      />
-    </ScrollView>
+      >
+        <BackArrow
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace('/home')
+          }
+          color={onAccent}
+        />
+
+        <Text style={styles.heading}>This Training Session</Text>
+
+        {/* Ken asked for the screen to finish without scrolling. Stacking the
+            two discs cost ~400pt of the viewport on its own; side by side they
+            keep their bevel, their type and their relative weight (the date disc
+            stays the larger of the two) inside a single ~190pt band. */}
+        <View style={styles.discs}>
+          <BevelCircle
+            size={150}
+            onPress={pickDateTime}
+            label={`Session date, ${sessionMonthYear(session.date)} ${sessionDay(session.date)}`}
+          >
+            <Text style={styles.day}>{sessionDay(session.date)}</Text>
+            <Text style={styles.monthYear}>{sessionMonthYear(session.date)}</Text>
+          </BevelCircle>
+
+          <BevelCircle
+            size={102}
+            onPress={pickDateTime}
+            label={`Session time, ${sessionTime(session.date)}`}
+          >
+            <Text style={styles.time}>{sessionTime(session.date)}</Text>
+          </BevelCircle>
+        </View>
+
+        <Text style={styles.subheading}>Type of Training Session</Text>
+
+        <Text style={styles.instruction}>
+          Select <Text style={styles.instructionBold}>1 Strength Training</Text>{' '}
+          option and/or{' '}
+          <Text style={styles.instructionBold}>1 Aerobic/Cardio Training</Text>{' '}
+          option for this Training Session
+        </Text>
+
+        <Divider style={[styles.rule, { backgroundColor: onAccent }]} />
+
+        <View style={styles.options}>
+          {STRENGTH_OPTIONS.map((option) => (
+            <CheckRow
+              key={option.id}
+              label={option.label}
+              checked={strength === option.id}
+              // Tapping the checked option clears it, so a mis-tap is undoable
+              // without the screen having a "none" row.
+              onPress={() =>
+                setStrength((current) =>
+                  current === option.id ? null : option.id,
+                )
+              }
+            />
+          ))}
+
+          <Text style={styles.separator}>-----</Text>
+
+          <CheckRow
+            label={AEROBIC_LABEL}
+            checked={aerobic}
+            onPress={() => setAerobic((v) => !v)}
+          />
+        </View>
+
+        <View style={{ flex: 1, minHeight: 8 }} />
+
+        <DarkButton
+          title="Go To TEI Calculator"
+          onPress={go}
+          disabled={!target}
+          style={{ alignSelf: 'center', minWidth: 264 }}
+        />
+
+        <DatePicker
+          visible={pickingDate}
+          title="This Training Session"
+          value={new Date(session.date)}
+          // A session is logged after the fact, so it can never be in the future.
+          maxDate={new Date()}
+          withTime
+          onCancel={() => setPickingDate(false)}
+          onConfirm={(d) => {
+            setPickingDate(false);
+            setSessionDate(d.toISOString());
+          }}
+        />
+      </ScrollView>
+      <StatusBarScrim color={accent} />
+    </View>
   );
 }
 

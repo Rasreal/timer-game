@@ -9,6 +9,7 @@ import { useAuth } from '../src/auth';
 import { useTour } from '../src/components/Tour';
 import { TOURS } from '../src/lib/tours';
 import { colors, useAccent } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /** ELEMENTAL Screen 7 — Effective TEI Ranges. */
 export default function Ranges() {
@@ -26,57 +27,60 @@ export default function Ranges() {
   const canTrack = profile != null && profile.tier !== 'elemental';
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{
-        paddingTop: insets.top + 12,
-        paddingHorizontal: 20,
-        paddingBottom: Math.max(insets.bottom, 20) + 20,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <BackArrow onPress={() => router.canGoBack() ? router.back() : router.replace('/calculator')} />
-        <Text style={styles.title}>TEI - Effective Ranges</Text>
-      </View>
-
-      <Divider style={{ marginHorizontal: 44, marginTop: 8, marginBottom: 12 }} />
-
-      <Text style={styles.recommended}>Recommended{'\n'}Target TEI Values</Text>
-      <Text style={styles.selectRange}>Select a Target Range</Text>
-
-      <Text style={styles.body}>
-        These numbers show the Minimum and Maximum TEI points to score in a given
-        Timeframe. Scoring below the Minimum may not provide desired results,
-        while exceeding the Maximum could lead to over-training and injury.
-      </Text>
-
-      <Text style={[styles.note, { color: accent }]}>
-        {canTrack
-          ? 'Tap the Timeframe you want to track — your % of Target will be measured against it:'
-          : 'Make a note of the Timeframe Numbers you want to track for results:'}
-      </Text>
-
-      {EFFECTIVE_RANGES.map((r, i) => (
-        // The tour points at the first timeframe.
-        <View key={r.label} ref={i === 0 ? tour.target('timeframe') : undefined} collapsable={false}>
-          <RangeRow
-            label={r.label}
-            min={r.min}
-            max={r.max}
-            selected={selected === r.label}
-            onSelect={() => setSelected(selected === r.label ? null : r.label)}
-          />
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors.bg }}
+        contentContainerStyle={{
+          paddingTop: insets.top + 12,
+          paddingHorizontal: 20,
+          paddingBottom: Math.max(insets.bottom, 20) + 20,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <BackArrow onPress={() => router.canGoBack() ? router.back() : router.replace('/calculator')} />
+          <Text style={styles.title}>TEI - Effective Ranges</Text>
         </View>
-      ))}
 
-      <OutlineButton
-        title="TEI Calculator →"
-        onPress={() => router.replace('/calculator')}
-        fontSize={20}
-        style={{ alignSelf: 'flex-start', minWidth: 220, marginTop: 12 }}
-      />
-      {tour.overlay}
-    </ScrollView>
+        <Divider style={{ marginHorizontal: 44, marginTop: 8, marginBottom: 12 }} />
+
+        <Text style={styles.recommended}>Recommended{'\n'}Target TEI Values</Text>
+        <Text style={styles.selectRange}>Select a Target Range</Text>
+
+        <Text style={styles.body}>
+          These numbers show the Minimum and Maximum TEI points to score in a given
+          Timeframe. Scoring below the Minimum may not provide desired results,
+          while exceeding the Maximum could lead to over-training and injury.
+        </Text>
+
+        <Text style={[styles.note, { color: accent }]}>
+          {canTrack
+            ? 'Tap the Timeframe you want to track — your % of Target will be measured against it:'
+            : 'Make a note of the Timeframe Numbers you want to track for results:'}
+        </Text>
+
+        {EFFECTIVE_RANGES.map((r, i) => (
+          // The tour points at the first timeframe.
+          <View key={r.label} ref={i === 0 ? tour.target('timeframe') : undefined} collapsable={false}>
+            <RangeRow
+              label={r.label}
+              min={r.min}
+              max={r.max}
+              selected={selected === r.label}
+              onSelect={() => setSelected(selected === r.label ? null : r.label)}
+            />
+          </View>
+        ))}
+
+        <OutlineButton
+          title="TEI Calculator →"
+          onPress={() => router.replace('/calculator')}
+          fontSize={20}
+          style={{ alignSelf: 'flex-start', minWidth: 220, marginTop: 12 }}
+        />
+        {tour.overlay}
+      </ScrollView>
+      <StatusBarScrim color={colors.bg} />
+    </View>
   );
 }
 

@@ -17,6 +17,7 @@ import { useTour } from '../src/components/Tour';
 import { TOURS } from '../src/lib/tours';
 import { accentAlpha, useAccent } from '../src/theme';
 import type { TrainingBand } from '../src/lib/training';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /** Title, switch row and column headings above the 32 TEI rows. */
 const CHROME_HEIGHT = 118;
@@ -101,6 +102,7 @@ export default function TrainingScaleScreen() {
 
       <InfoPopup info={info} onClose={() => setInfo(null)} />
       {tour.overlay}
+      <StatusBarScrim color={'#FFFFFF'} />
     </View>
   );
 }

@@ -93,6 +93,29 @@ export async function stripeForm(path: string, form: URLSearchParams) {
   return payload;
 }
 
+export async function stripeDelete(path: string) {
+  const secret = Deno.env.get('STRIPE_SECRET_KEY');
+  if (!secret) throw new Error('Stripe is not configured.');
+
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${secret}` },
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    throw new Error(payload?.error?.message ?? 'Stripe could not process this request.');
+  }
+  return payload;
+}
+
+/** Thrown when a Stripe event belongs to an account that has been deleted. */
+export class AccountGoneError extends Error {
+  constructor() {
+    super('The TEI account for this subscription no longer exists.');
+    this.name = 'AccountGoneError';
+  }
+}
+
 export async function stripeGet(path: string) {
   const secret = Deno.env.get('STRIPE_SECRET_KEY');
   if (!secret) throw new Error('Stripe is not configured.');
@@ -134,6 +157,16 @@ export async function syncStripeSubscription(subscription: StripeSubscription): 
   if (!userId || !isPaidTier(tier)) {
     throw new Error('Subscription has no TEI user or plan metadata.');
   }
+
+  // A member who deleted their account has no profile left; recording the
+  // subscription would violate its foreign key and make Stripe retry forever.
+  const { data: profile, error: profileLookupError } = await admin
+    .from('profiles')
+    .select('id')
+    .eq('id', userId)
+    .maybeSingle();
+  if (profileLookupError) throw profileLookupError;
+  if (!profile) throw new AccountGoneError();
 
   const status = subscription.status;
   const currentPeriodEnd = subscription.current_period_end

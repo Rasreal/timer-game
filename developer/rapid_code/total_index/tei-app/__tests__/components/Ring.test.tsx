@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Dimensions, View } from 'react-native';
-import { Ring } from '../../src/components/Ring';
+import { Ring, gridEllipsisBottom } from '../../src/components/Ring';
 import { calcRingSize } from '../../src/components/ringSize';
 import { ProgressRing } from '../../src/components/ProgressRing';
 import { colors } from '../../src/theme';
@@ -282,16 +282,44 @@ describe('Ring', () => {
       expect(input.height as number).toBeGreaterThanOrEqual(44);
     });
 
-    it('the ring press target is a button, distinct from the number field', () => {
+    it('the ring press target is distinct from the number field', () => {
       render(
         <Ring value={3} label="Sets" onChange={jest.fn()} onEllipsis={jest.fn()} />,
       );
 
       const ring = screen.getByLabelText('Sets ring');
-      expect(ring.props.accessibilityRole ?? ring.props.role).toBe('button');
       // The two labels must stay distinct or every a11y query goes ambiguous.
       expect(screen.getByLabelText('Sets')).not.toBe(ring);
       expect(screen.getByLabelText('More about Sets')).not.toBe(ring);
+    });
+
+    // Dec 2026 QA: as one accessible button the ring hid both of these from
+    // VoiceOver, so a screen-reader user could not type a value.
+    it('screen readers reach the number field and the dots, not one big ring button', () => {
+      render(
+        <Ring value={3} label="Sets" onChange={jest.fn()} onEllipsis={jest.fn()} />,
+      );
+
+      expect(screen.getByLabelText('Sets ring')).toHaveProp('accessible', false);
+      expect(screen.getByRole('button', { name: 'More about Sets' })).toBeTruthy();
+      expect(screen.getByLabelText('Sets')).not.toHaveProp('accessible', false);
+    });
+
+    it('caps typing at three digits', () => {
+      render(<Ring value={null} label="Sets" onChange={jest.fn()} onEllipsis={jest.fn()} />);
+      expect(screen.getByLabelText('Sets')).toHaveProp('maxLength', 3);
+    });
+  });
+
+  describe('gridEllipsisBottom', () => {
+    it('keeps the old offset on the largest ring and lowers the dots on smaller ones', () => {
+      expect(gridEllipsisBottom(172)).toBe(9);
+      expect(gridEllipsisBottom(151)).toBeLessThan(Math.round(151 * 0.05));
+      expect(gridEllipsisBottom(132)).toBeGreaterThanOrEqual(0);
+      expect(gridEllipsisBottom(132)).toBeLessThan(gridEllipsisBottom(151));
+      // Android's label sits lower, so the dots drop 4pt there, never below 0.
+      expect(gridEllipsisBottom(172, 'android')).toBe(5);
+      expect(gridEllipsisBottom(143, 'android')).toBe(0);
     });
   });
 });

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, useAccent } from '../theme';
 import { Ellipsis } from './Chrome';
 import { useCalcRingSize } from './ringSize';
@@ -44,11 +44,16 @@ export function Ring({
   // The embedded <Ellipsis> keeps the canonical `More about X` label, so the
   // ring wrapper takes a distinct one — two nodes sharing a label would make
   // every getByLabelText query ambiguous.
+  // The annulus is not an accessibility element of its own: as one big
+  // button it hid the number field and the "More about X" dots inside it, so
+  // VoiceOver and TalkBack users could neither type a value nor reach the
+  // support screen except through the whole ring. Screen readers now get the
+  // field and the dots as separate items; touch behaviour is unchanged.
   const Circle = onEllipsis ? Pressable : View;
   const circlePressProps = onEllipsis
     ? {
         onPress: onEllipsis,
-        accessibilityRole: 'button' as const,
+        accessible: false,
         accessibilityLabel: `${label} ring`,
         accessibilityHint: `Opens support for ${label}`,
       }
@@ -114,6 +119,9 @@ export function Ring({
                 onChange(digits === '' ? null : Number(digits));
               }}
               keyboardType="number-pad"
+              // No variable goes past three digits (rest tops out at 240), and
+              // a longer entry ran out of the circle.
+              maxLength={3}
               // Typing replaces the value rather than appending to it, which
               // matters when correcting a saved session.
               selectTextOnFocus
@@ -164,7 +172,7 @@ export function Ring({
             Ken's original design, which saves the vertical space. */}
         {onEllipsis && (
           <View
-            style={[styles.embeddedEllipsis, { bottom: hero ? 30 : Math.round(size * 0.05) }]}
+            style={[styles.embeddedEllipsis, { bottom: hero ? 30 : gridEllipsisBottom(size, Platform.OS) }]}
             pointerEvents="box-none"
           >
             <Ellipsis onPress={onEllipsis} label={`More about ${label}`} />
@@ -173,6 +181,20 @@ export function Ring({
       </Circle>
     </View>
   );
+}
+
+/**
+ * How far above the inner edge of a calculator ring its "•••" sits. The
+ * label scales with the ring but the dots do not, so on a smaller ring
+ * (iPhone SE, most Android phones) the old 5% offset left the dots touching
+ * the label. This keeps the gap seen on the largest ring (172pt, where the
+ * result is the old 9pt) at every size down to the 132pt minimum.
+ */
+export function gridEllipsisBottom(size: number, os: string = 'ios'): number {
+  // Android's Roboto label sits about 4pt lower than iOS's, so on a 360dp
+  // phone the dots touched it; drop them by the same amount there.
+  const androidDrop = os === 'android' ? 4 : 0;
+  return Math.max(0, Math.round(size * 0.17 - 20.6) - androidDrop);
 }
 
 const styles = StyleSheet.create({

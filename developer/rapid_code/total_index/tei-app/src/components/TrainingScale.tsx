@@ -297,7 +297,17 @@ function InfoLabel({
         { opacity: pressed ? 0.6 : 1 },
       ]}
     >
-      <Text style={[styles.label, { fontSize, lineHeight: fontSize * 1.15, color }]}>{text}</Text>
+      {/* Each word keeps its own line: on a narrow phone the Week & Month
+          column is too slim for "PERFORMANCE" at full size, which broke as
+          "PERFORMANC / E", so the label shrinks a little instead. */}
+      <Text
+        style={[styles.label, { fontSize, lineHeight: fontSize * 1.15, color }]}
+        numberOfLines={text.split('\n').length}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+      >
+        {text}
+      </Text>
       {onInfo && <InfoIcon color={color} />}
     </Pressable>
   );
@@ -389,7 +399,8 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 6 },
   head: { color: TEXT, fontSize: 15, fontWeight: '500', textAlign: 'center' },
   indexHead: { borderLeftWidth: 1, borderLeftColor: '#9A9A9A', paddingLeft: 2 },
-  indexTitle: { color: '#111111', fontSize: 15, fontWeight: '800', textAlign: 'center' },
+  // The right padding keeps the shrunk title off the screen edge on a small phone.
+  indexTitle: { color: '#111111', fontSize: 15, fontWeight: '800', textAlign: 'center', paddingRight: 6 },
   subHead: { color: TEXT, fontSize: 13, textAlign: 'center' },
   chart: { flexDirection: 'row' },
   band: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },

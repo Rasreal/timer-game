@@ -120,7 +120,7 @@ describe('big orange number size', () => {
   });
 
   it('fits two digits in the width available, capped at 200', () => {
-    expect(bigNumberSize(220)).toBe(175);
+    expect(bigNumberSize(220)).toBe(161);
     expect(bigNumberSize(400)).toBe(200);
   });
 

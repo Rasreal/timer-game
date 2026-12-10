@@ -36,7 +36,14 @@ export interface SessionDraft {
    * SAVE then updates that row instead of inserting a new one, and `tei` is
    * the saved score shown until the user re-calculates.
    */
-  editing?: { id: string; tei: number; calculator: CalculatorId };
+  editing?: {
+    id: string;
+    tei: number;
+    calculator: CalculatorId;
+    /** The saved notes, shown by "Review Session Notes". */
+    notesTitle?: string | null;
+    notes?: string | null;
+  };
 }
 
 /**
@@ -135,6 +142,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         id: row.id,
         tei: Number(row.tei),
         calculator: row.calculator as CalculatorId,
+        notesTitle: row.notes_title ?? null,
+        notes: row.notes ?? null,
       },
     });
   }, []);

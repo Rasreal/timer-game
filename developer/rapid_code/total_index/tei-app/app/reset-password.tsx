@@ -18,6 +18,7 @@ import { useAuth } from '../src/auth';
 import { supabase } from '../src/lib/supabase';
 import { PASSWORD_MIN_LENGTH, passwordRules } from '../src/lib/password';
 import { colors, useAccent } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 type RecoveryState = 'checking' | 'choose' | 'ready' | 'invalid';
 
@@ -245,6 +246,7 @@ export default function ResetPassword() {
           )}
         </View>
       </KeyboardAwareScrollView>
+      <StatusBarScrim color={colors.bg} />
     </View>
   );
 }

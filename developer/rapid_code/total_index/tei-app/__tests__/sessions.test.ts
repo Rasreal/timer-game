@@ -15,7 +15,10 @@ import {
   listSessionsBetween,
   latestSession,
   updateSession,
+  updateSessionNotes,
   deleteSession,
+  cleanNotes,
+  hasNotes,
 } from '../src/lib/sessions';
 
 const ROW = {
@@ -78,6 +81,8 @@ describe('saveSession', () => {
       exercises: null,
       circuits: null,
       yoga_minutes: null,
+      notes_title: null,
+      notes: null,
     });
   });
 
@@ -112,6 +117,8 @@ describe('saveSession', () => {
       exercises: 6,
       circuits: 3,
       yoga_minutes: 45,
+      notes_title: null,
+      notes: null,
     });
   });
 
@@ -377,5 +384,68 @@ describe('deleteSession', () => {
   it('returns the error message', async () => {
     mockQ.setResult({ data: null, error: { message: 'gone' } });
     expect(await deleteSession('row-1')).toEqual({ error: 'gone' });
+  });
+});
+
+describe('session notes (Ken, Dec 2026)', () => {
+  it('saves a trimmed title and notes with the session', async () => {
+    mockQ.setResult({ data: ROW, error: null });
+    await saveSession({
+      userId: 'user-1',
+      performedAt: '2026-04-27T14:33:00.000Z',
+      cardioMinutes: 30,
+      tei: 42.5,
+      notes: { title: '  Leg day ', notes: 'Felt strong.\n' },
+    });
+    expect(mockQ.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ notes_title: 'Leg day', notes: 'Felt strong.' }),
+    );
+  });
+
+  it('stores blank notes as null', async () => {
+    mockQ.setResult({ data: ROW, error: null });
+    await saveSession({
+      userId: 'user-1',
+      performedAt: '2026-04-27T14:33:00.000Z',
+      cardioMinutes: 30,
+      tei: 42.5,
+      notes: { title: '   ', notes: '' },
+    });
+    expect(mockQ.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ notes_title: null, notes: null }),
+    );
+  });
+
+  it('updateSessionNotes writes only the two notes columns of that row', async () => {
+    mockQ.setResult({ data: { ...ROW, notes_title: 'T', notes: 'N' }, error: null });
+    const { data, error } = await updateSessionNotes('row-1', { title: 'T', notes: 'N' });
+    expect(error).toBeNull();
+    expect(data?.notes).toBe('N');
+    expect(mockQ.update).toHaveBeenCalledWith({ notes_title: 'T', notes: 'N' });
+    expect(mockQ.eq).toHaveBeenCalledWith('id', 'row-1');
+  });
+
+  it('updateSession leaves the notes alone', async () => {
+    mockQ.setResult({ data: ROW, error: null });
+    await updateSession('row-1', {
+      performedAt: '2026-04-27T14:33:00.000Z',
+      cardioMinutes: 30,
+      tei: 42.5,
+    });
+    const sent = mockQ.update.mock.calls[0][0] as Record<string, unknown>;
+    expect(sent).not.toHaveProperty('notes');
+    expect(sent).not.toHaveProperty('notes_title');
+  });
+
+  it('caps the lengths at the database limits', () => {
+    const clean = cleanNotes({ title: 'x'.repeat(200), notes: 'y'.repeat(3000) });
+    expect(clean.title).toHaveLength(80);
+    expect(clean.notes).toHaveLength(2000);
+  });
+
+  it('hasNotes is false for whitespace only', () => {
+    expect(hasNotes({ title: ' ', notes: '\n' })).toBe(false);
+    expect(hasNotes({ title: null, notes: 'x' })).toBe(true);
+    expect(hasNotes(null)).toBe(false);
   });
 });

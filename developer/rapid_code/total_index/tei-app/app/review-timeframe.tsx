@@ -15,6 +15,7 @@ import {
 } from '../src/lib/review';
 import { GRADE_COLORS } from '../src/lib/tei';
 import { colors, useAccent } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /**
  * PREMIUM Screen 18 — current workload review by timeframe.
@@ -58,50 +59,53 @@ export default function ReviewTimeframe() {
   }, [load]);
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 20) + 20 }}
-    >
-      <View style={styles.header}>
-        <BackArrow onPress={() => router.canGoBack() ? router.back() : router.replace('/review')} />
-        <Text style={styles.title}>TEI Review -{ '\n' }Effective Ranges per Timeframe</Text>
-      </View>
-      <Text style={[styles.subtitle, { color: accent }]}>Your current training load</Text>
-      <Text style={styles.hint}>Each total includes saved sessions from the start of the current period through today.</Text>
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={styles.root}
+        contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 20) + 20 }}
+      >
+        <View style={styles.header}>
+          <BackArrow onPress={() => router.canGoBack() ? router.back() : router.replace('/review')} />
+          <Text style={styles.title}>TEI Review -{ '\n' }Effective Ranges per Timeframe</Text>
+        </View>
+        <Text style={[styles.subtitle, { color: accent }]}>Your current training load</Text>
+        <Text style={styles.hint}>Each total includes saved sessions from the start of the current period through today.</Text>
 
-      {loading ? (
-        <ActivityIndicator color={accent} size="large" style={{ marginTop: 70 }} />
-      ) : (
-        periods.map((period) => {
-          const actual = totalSessionsInPeriod(sessions, period.start, period.through);
-          const planned = totalPlansInPeriod(plans, period.start, period.end);
-          const grade = gradePeriod(actual, planned);
-          return (
-            <View key={period.label} style={styles.module}>
-              <View style={styles.moduleHeader}>
-                <View>
-                  <Text style={styles.periodName}>{period.label}</Text>
-                  <Text style={styles.periodDates}>{formatPeriod(period.start, period.end)}</Text>
+        {loading ? (
+          <ActivityIndicator color={accent} size="large" style={{ marginTop: 70 }} />
+        ) : (
+          periods.map((period) => {
+            const actual = totalSessionsInPeriod(sessions, period.start, period.through);
+            const planned = totalPlansInPeriod(plans, period.start, period.end);
+            const grade = gradePeriod(actual, planned);
+            return (
+              <View key={period.label} style={styles.module}>
+                <View style={styles.moduleHeader}>
+                  <View>
+                    <Text style={styles.periodName}>{period.label}</Text>
+                    <Text style={styles.periodDates}>{formatPeriod(period.start, period.end)}</Text>
+                  </View>
+                  <View style={[styles.scoreRing, { borderColor: GRADE_COLORS[grade] }]}>
+                    <Text style={[styles.scoreValue, { color: GRADE_COLORS[grade] }]}>{Math.round(actual)}</Text>
+                    <Text style={styles.scoreUnit}>TEI</Text>
+                  </View>
                 </View>
-                <View style={[styles.scoreRing, { borderColor: GRADE_COLORS[grade] }]}>
-                  <Text style={[styles.scoreValue, { color: GRADE_COLORS[grade] }]}>{Math.round(actual)}</Text>
-                  <Text style={styles.scoreUnit}>TEI</Text>
+                <View style={styles.rule} />
+                <View style={styles.moduleFooter}>
+                  <Text style={styles.target}>Effective range {period.min}-{period.max}</Text>
+                  <Text style={styles.target}>{planned > 0 ? `Planned ${Math.round(planned)} TEI` : 'No TEI planned'}</Text>
                 </View>
               </View>
-              <View style={styles.rule} />
-              <View style={styles.moduleFooter}>
-                <Text style={styles.target}>Effective range {period.min}-{period.max}</Text>
-                <Text style={styles.target}>{planned > 0 ? `Planned ${Math.round(planned)} TEI` : 'No TEI planned'}</Text>
-              </View>
-            </View>
-          );
-        })
-      )}
+            );
+          })
+        )}
 
-      {error && <Text style={styles.error}>{error}</Text>}
-      <OutlineButton title="Review Each Day" onPress={() => router.replace('/review')} style={styles.button} />
-      <OutlineButton title="Plan Future TEI" onPress={() => router.push('/plan')} style={styles.button} />
-    </ScrollView>
+        {error && <Text style={styles.error}>{error}</Text>}
+        <OutlineButton title="Review Each Day" onPress={() => router.replace('/review')} style={styles.button} />
+        <OutlineButton title="Plan Future TEI" onPress={() => router.push('/plan')} style={styles.button} />
+      </ScrollView>
+      <StatusBarScrim color={colors.bg} />
+    </View>
   );
 }
 

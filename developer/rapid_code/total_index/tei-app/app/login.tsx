@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLockup, Divider, OutlineButton } from '../src/components/Chrome';
 import { useAuth } from '../src/auth';
 import { colors, useAccent } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /** Screen 4 — Onboarding / Log In. */
 export default function Login() {
@@ -135,6 +136,7 @@ export default function Login() {
           <Text style={{ color: '#A8A8A8', fontSize: 14 }}>Forgot password?</Text>
         </Pressable>
       </KeyboardAwareScrollView>
+      <StatusBarScrim color={colors.bg} />
     </View>
   );
 }

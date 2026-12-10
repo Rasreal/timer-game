@@ -9,14 +9,16 @@ import {
   OutlineButton,
 } from '../src/components/Chrome';
 import { DatePicker } from '../src/components/DatePicker';
-import { DeleteSessionButton } from '../src/components/DeleteSessionButton';
+import { EditSessionLinks, SessionNotesSheet } from '../src/components/SessionNotes';
 import { Ring } from '../src/components/Ring';
+import { VariableEffects } from '../src/components/VariableEffects';
 import { useKeyboardLift } from '../src/components/useKeyboardLift';
 import { useTour } from '../src/components/Tour';
 import { TOURS } from '../src/lib/tours';
 import { useAuth } from '../src/auth';
 import { formatSessionDate, useStore } from '../src/store';
 import { saveSession, updateSession } from '../src/lib/sessions';
+import type { SessionNotes } from '../src/lib/notes';
 import { savePlan } from '../src/lib/plans';
 import {
   LIMITS,
@@ -68,6 +70,7 @@ export default function Calculator() {
   // to the CTA in the same style as a save failure.
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [pickingDate, setPickingDate] = useState(false);
+  const [askingNotes, setAskingNotes] = useState(false);
 
   // Elemental is calculate-only by design; paid tiers persist history.
   const canSaveHistory = profile != null && profile.tier !== 'elemental';
@@ -234,6 +237,14 @@ export default function Calculator() {
       return;
     }
 
+    // Ken's Dec 2026 edits: SAVE first asks for optional notes; the pop-up
+    // does the saving.
+    setAskingNotes(true);
+  }
+
+  /** Insert the new session, with or without notes. Returns an error or null. */
+  async function saveNew(notes: SessionNotes | null): Promise<string | null> {
+    if (!profile) return 'Please sign in again.';
     setSaving(true);
     const { error } = await saveSession({
       userId: profile.id,
@@ -246,19 +257,18 @@ export default function Calculator() {
       exertionPercent: session.exertionPercent ?? 0,
       cardioMinutes: session.cardioMinutes ?? 0,
       tei: Number(result.tei.toFixed(2)),
+      notes,
     });
     setSaving(false);
 
-    if (error) {
-      // A transient toast is too easy to miss when the big number already
-      // reads like a success, so keep the failure on screen.
-      setSaveError(error);
-      return;
-    }
+    // The failure shows inside the pop-up, which stays open to retry.
+    if (error) return `Could not save session: ${error}`;
 
+    setAskingNotes(false);
     setSaved(true);
     setScored({ calculator: 'standard', inputs: inputsKey, tei: result.tei, saved: true });
     showToast(warning ?? `Saved — TEI ${result.tei.toFixed(2)}`);
+    return null;
   }
 
   /** Close an opened session: drop the draft and return to Review. */
@@ -387,7 +397,11 @@ export default function Calculator() {
               label="Change session date"
             />
           </View>
-          <Text style={styles.sessionDate}>{formatSessionDate(session.date)}</Text>
+          {/* One line even for the longest dates ("September 30, 2026 -
+              12:55pm") on a narrow phone. */}
+          <Text style={styles.sessionDate} numberOfLines={1} adjustsFontSizeToFit>
+            {formatSessionDate(session.date)}
+          </Text>
         </View>
 
         <DatePicker
@@ -477,6 +491,9 @@ export default function Calculator() {
               }
             />
           </View>
+          {/* Ken's Dec 2026 edits: the left-edge tab and slide-out panel
+              explaining what each variable does to the session. */}
+          <VariableEffects />
         </View>
 
         <View style={{ flex: 1, minHeight: 8 }} />
@@ -526,7 +543,15 @@ export default function Calculator() {
           <Text style={styles.saveError}>Could not save session: {saveError}</Text>
         )}
 
-        {editing && <DeleteSessionButton id={editing.id} onDeleted={leaveEdit} />}
+        {editing && <EditSessionLinks id={editing.id} onDeleted={leaveEdit} />}
+
+        <SessionNotesSheet
+          visible={askingNotes}
+          mode="new"
+          onClose={() => setAskingNotes(false)}
+          onSave={(notes) => saveNew(notes)}
+          onSkip={() => saveNew(null)}
+        />
 
         {!complete && (
           <Text style={styles.hint}>
@@ -606,7 +631,10 @@ function BigNumber({ value }: { value: number | null }) {
           },
         ]}
         numberOfLines={1}
-        adjustsFontSizeToFit={text.length > 2}
+        // Only shrinks when the digits do not fit. On a narrow phone (iPhone
+        // SE) wide pairs such as 46 came out as "4…" at the computed size.
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
       >
         {text}
       </Text>
@@ -624,12 +652,14 @@ function BigNumber({ value }: { value: number | null }) {
 
 /**
  * The largest size (up to 200) at which two heavy digits fit in `width`.
- * Two digits come to about 1.2 em once the negative tracking is taken off;
- * the 10 px is the right padding. Checked on the simulator with 8, 10 and 37.
+ * Two heavy digits take about 1.3 em once the negative tracking is taken
+ * off (a "4" alone is 0.61 em of ink); the 10 px is the right padding.
+ * Checked on the simulator with 8, 10 and 37, and in Dec 2026 with 46 on an
+ * iPhone SE, where the old 1.2 em estimate cut "46" to "4…".
  */
 export function bigNumberSize(width: number): number {
   if (width <= 0) return 200;
-  return Math.max(80, Math.min(200, Math.floor((width - 10) / 1.2)));
+  return Math.max(80, Math.min(200, Math.floor((width - 10) / 1.3)));
 }
 
 const styles = StyleSheet.create({

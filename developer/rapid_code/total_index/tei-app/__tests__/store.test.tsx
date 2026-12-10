@@ -382,6 +382,8 @@ describe('loadSession — opening a saved session for correction', () => {
     exercises: null,
     circuits: null,
     yoga_minutes: 30,
+    notes_title: null,
+    notes: null,
     tei: 14.3,
     calculator: 'yoga',
     created_at: '2026-10-20T13:16:00.000Z',

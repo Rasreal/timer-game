@@ -11,9 +11,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.rhinoathletics.tei",
-      "buildNumber": "12",
+      "buildNumber": "14",
       "appleTeamId": "UDD38L4JNJ",
-      "associatedDomains": ["applinks:tei-app-blue.vercel.app"],
+      "associatedDomains": [
+        "applinks:tei-app-blue.vercel.app"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -32,7 +34,8 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/withPrebuiltDsyms"
+      "./plugins/withPrebuiltDsyms",
+      "./plugins/withSceneDelegate"
     ],
     "experiments": {
       "typedRoutes": true

@@ -22,6 +22,7 @@ import {
   todayAndTomorrowCells,
 } from '../helpers/datePicker';
 import { formatSessionDate } from '../../src/store';
+import { pressSaveSkippingNotes } from '../helpers/save';
 
 jest.mock('../../src/lib/supabase', () => ({ supabase: {} }));
 jest.mock('../../src/auth', () => ({ useAuth: jest.fn() }));
@@ -63,7 +64,7 @@ function pressCalculate() {
 }
 
 function pressSave() {
-  fireEvent.press(screen.getByText('SAVE'));
+  pressSaveSkippingNotes();
 }
 
 describe('calculator — rendering', () => {
@@ -503,10 +504,10 @@ describe('calculator — navigation', () => {
     auth('basic');
     const { remount } = renderCalc(<Calculator />, { seed: REFERENCE });
     fireEvent.press(screen.getByText('Calculate TEI'));
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     await waitFor(() => expect(saveSession).toHaveBeenCalledTimes(1));
     remount();
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     await waitFor(() => expect(saveSession).toHaveBeenCalledTimes(1));
     expect(screen.getByText(String(displayTei(calculateTei(REFERENCE).tei)))).toBeTruthy();
   });
@@ -610,7 +611,7 @@ describe('calculator — tier behaviour', () => {
     renderCalc(<Calculator />, { seed: REFERENCE });
     expect(screen.queryByLabelText('Upgrade to save your calculations')).toBeNull();
     pressCalculate();
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     expect(saveSession).toHaveBeenCalled();
   });
 

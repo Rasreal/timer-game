@@ -74,6 +74,8 @@ export function makeSession(over: Partial<SessionRow> = {}): SessionRow {
     exercises: null,
     circuits: null,
     yoga_minutes: null,
+    notes_title: null,
+    notes: null,
     tei: 12,
     calculator: 'standard',
     created_at: '2026-01-01T00:00:00.000Z',

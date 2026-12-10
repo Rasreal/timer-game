@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { KeyboardAwareScrollView } from '../src/components/KeyboardAware';
+import { DeleteAccountButton } from '../src/components/DeleteAccountButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackArrow, Ellipsis, RhinoWordmark } from '../src/components/Chrome';
 import { EyeIcon } from '../src/components/Icons';
@@ -24,6 +25,7 @@ import {
   useAccent,
 } from '../src/theme';
 import type { TeiTheme } from '../src/lib/database.types';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /** ELEMENTAL Screen 8 — Edit Elemental Profile (white background per spec). */
 export default function Profile() {
@@ -334,7 +336,11 @@ export default function Profile() {
         >
           <Text style={styles.signOutText}>Sign Out</Text>
         </Pressable>
+
+        {/* App Store guideline 5.1.1(v): accounts can be deleted in the app. */}
+        <DeleteAccountButton paid={tier === 'basic' || tier === 'premium'} />
       </KeyboardAwareScrollView>
+      <StatusBarScrim color={'#fff'} dark />
     </View>
   );
 }

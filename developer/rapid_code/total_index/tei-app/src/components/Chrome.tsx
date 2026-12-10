@@ -241,6 +241,8 @@ export function DarkButton({
       ]}
     >
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
         style={{
           color: disabled ? '#6B6B6B' : colors.orange,
           fontSize: 20,

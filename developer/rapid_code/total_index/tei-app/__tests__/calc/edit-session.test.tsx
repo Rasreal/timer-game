@@ -11,6 +11,7 @@ import CircuitCalculator from '../../app/calc/circuit';
 import { calculateTei, displayTei } from '../../src/lib/tei';
 import type { SessionRow } from '../../src/lib/database.types';
 import { makeAuth, renderCalc } from '../helpers/calcRender';
+import { pressSaveSkippingNotes } from '../helpers/save';
 
 jest.mock('../../src/lib/supabase', () => ({ supabase: {} }));
 jest.mock('../../src/auth', () => ({ useAuth: jest.fn() }));
@@ -40,6 +41,8 @@ const STANDARD: SessionRow = {
   exercises: null,
   circuits: null,
   yoga_minutes: null,
+  notes_title: null,
+  notes: null,
   tei: 13.78,
   calculator: 'standard',
   created_at: '2026-10-20T13:16:00.000Z',
@@ -80,7 +83,7 @@ describe('Standard calculator — editing a saved session', () => {
   it('SAVE updates the same row instead of inserting a new one, then returns', async () => {
     const { store } = renderCalc(<Calculator />, { load: STANDARD });
 
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
 
     await waitFor(() => expect(updateSession).toHaveBeenCalled());
     expect(saveSession).not.toHaveBeenCalled();
@@ -98,12 +101,12 @@ describe('Standard calculator — editing a saved session', () => {
     const { store } = renderCalc(<Calculator />, { load: STANDARD });
 
     store.set('sets', 12);
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     expect(updateSession).not.toHaveBeenCalled();
     expect(store.toast()).toBe('Calculate the TEI before saving.');
 
     fireEvent.press(screen.getByText('Calculate TEI'));
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     await waitFor(() => expect(updateSession).toHaveBeenCalled());
     const [, args] = (updateSession as jest.Mock).mock.calls[0];
     expect(args.sets).toBe(12);
@@ -121,7 +124,7 @@ describe('Standard calculator — editing a saved session', () => {
     // DatePicker tests); only the date changes, so the score stays valid.
     const picked = '2026-10-18T09:00:00.000Z';
     store.setDate(picked);
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
 
     await waitFor(() => expect(updateSession).toHaveBeenCalled());
     const [, args] = (updateSession as jest.Mock).mock.calls[0];
@@ -133,7 +136,7 @@ describe('Standard calculator — editing a saved session', () => {
     (updateSession as jest.Mock).mockResolvedValueOnce({ data: null, error: 'permission denied' });
     renderCalc(<Calculator />, { load: STANDARD });
 
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
 
     expect(await screen.findByText('Could not save session: permission denied')).toBeTruthy();
     expect(router.back).not.toHaveBeenCalled();
@@ -174,7 +177,7 @@ describe('Standard calculator — editing a saved session', () => {
 
     expect(screen.queryByLabelText('Delete this session')).toBeNull();
     fireEvent.press(screen.getByText('Calculate TEI'));
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     await waitFor(() => expect(saveSession).toHaveBeenCalled());
     expect(updateSession).not.toHaveBeenCalled();
   });
@@ -188,7 +191,7 @@ describe('Premium calculators — editing a saved session', () => {
     expect(screen.getByText('Editing Session')).toBeTruthy();
     expect(screen.getByText(String(displayTei(14.15)))).toBeTruthy();
 
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     await waitFor(() => expect(updateSession).toHaveBeenCalled());
     const [id, args] = (updateSession as jest.Mock).mock.calls[0];
     expect(id).toBe('circuit-7');
@@ -201,7 +204,7 @@ describe('Premium calculators — editing a saved session', () => {
     renderCalc(<CircuitCalculator />, { load: CIRCUIT });
 
     expect(router.replace).not.toHaveBeenCalledWith('/home');
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     await waitFor(() => expect(updateSession).toHaveBeenCalled());
   });
 
@@ -241,11 +244,11 @@ describe('calculator keypad (19 Oct 2026 edits)', () => {
     // Calculated first, so the only thing stopping SAVE is the open keypad.
     fireEvent.press(screen.getByText('Calculate TEI'));
     showKeypad();
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     expect(saveSession).not.toHaveBeenCalled();
 
     act(() => handlers[Object.keys(handlers).find((k) => k.endsWith('Hide'))!]({ endCoordinates: { height: 0 } }));
-    fireEvent.press(screen.getByText('SAVE'));
+    pressSaveSkippingNotes();
     expect(saveSession).toHaveBeenCalled();
   });
 

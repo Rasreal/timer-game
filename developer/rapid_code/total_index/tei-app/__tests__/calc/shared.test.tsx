@@ -22,6 +22,7 @@ import {
   pickFifteenthOfLastMonth,
   todayAndTomorrowCells,
 } from '../helpers/datePicker';
+import { pressSaveSkippingNotes } from '../helpers/save';
 
 jest.mock('../../src/lib/supabase', () => ({ supabase: {} }));
 jest.mock('../../src/auth', () => ({ useAuth: jest.fn() }));
@@ -87,7 +88,7 @@ function renderShell(options: ShellOptions = {}) {
 }
 
 const pressCalculate = () => fireEvent.press(screen.getByText('Calculate TEI'));
-const pressSave = () => fireEvent.press(screen.getByText('SAVE'));
+const pressSave = () => pressSaveSkippingNotes();
 
 describe('CalcShell — rendering', () => {
   it('renders the stacked lockup, session block, label and both CTAs', () => {
@@ -376,16 +377,15 @@ describe('CalcShell — save', () => {
     await waitFor(() => expect(store.toast()).toBe('Saved — TEI 16.50'));
   });
 
-  it('reports a save failure as a toast', async () => {
+  it('reports a save failure inside the notes pop-up, which stays open', async () => {
     (saveSession as jest.Mock).mockResolvedValueOnce({ error: 'offline' });
-    const { store } = renderShell({ tei: 16.5 });
+    renderShell({ tei: 16.5 });
 
     pressCalculate();
     pressSave();
 
-    await waitFor(() =>
-      expect(store.toast()).toBe('Could not save: offline'),
-    );
+    await waitFor(() => expect(screen.getByText('Could not save: offline')).toBeTruthy());
+    expect(screen.getByLabelText('Save this session without notes')).toBeTruthy();
   });
 
   it('tells an Elemental user that saving needs a paid tier', async () => {
@@ -479,10 +479,12 @@ describe('CalcShell — save', () => {
 
     pressCalculate();
     pressSave();
-    await waitFor(() => expect(store.toast()).toBe('Could not save: db down'));
+    await waitFor(() => expect(screen.getByText('Could not save: db down')).toBeTruthy());
 
-    pressSave();
+    // Retry from the pop-up that is still open.
+    fireEvent.press(screen.getByLabelText('Save this session without notes'));
     await waitFor(() => expect(saveSession).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(store.toast()).toBe('Saved — TEI 16.50'));
   });
 });
 

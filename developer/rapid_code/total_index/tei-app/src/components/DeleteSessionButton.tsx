@@ -12,9 +12,12 @@ import { colors } from '../theme';
 export function DeleteSessionButton({
   id,
   onDeleted,
+  inline = false,
 }: {
   id: string;
   onDeleted: () => void;
+  /** Sits in a row beside "Review Session Notes" instead of centred alone. */
+  inline?: boolean;
 }) {
   const { showToast } = useStore();
   const [confirming, setConfirming] = useState(false);
@@ -42,9 +45,9 @@ export function DeleteSessionButton({
         accessibilityRole="button"
         accessibilityLabel="Delete this session"
         hitSlop={8}
-        style={styles.link}
+        style={inline ? undefined : styles.link}
       >
-        <Text style={styles.linkText}>Delete this session</Text>
+        <Text style={styles.linkText}>{inline ? 'Delete this Session' : 'Delete this session'}</Text>
       </Pressable>
 
       <Modal

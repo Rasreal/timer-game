@@ -15,6 +15,7 @@ import { useAuth } from '../src/auth';
 import { useStore } from '../src/store';
 import { passwordRules } from '../src/lib/password';
 import { colors, useAccentTint } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /** Screen 7 — Create TEI Elemental Account (white background per spec). */
 export default function CreateAccount() {
@@ -214,6 +215,7 @@ export default function CreateAccount() {
           </Text>
         </Pressable>
       </KeyboardAwareScrollView>
+      <StatusBarScrim color={'#fff'} dark />
     </View>
   );
 }

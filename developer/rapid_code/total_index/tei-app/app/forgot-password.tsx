@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLockup, OutlineButton } from '../src/components/Chrome';
 import { useAuth } from '../src/auth';
 import { colors, useAccent } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /** Starts Supabase's email-based password-recovery flow. */
 export default function ForgotPassword() {
@@ -110,6 +111,7 @@ export default function ForgotPassword() {
           </Pressable>
         </View>
       </KeyboardAwareScrollView>
+      <StatusBarScrim color={colors.bg} />
     </View>
   );
 }

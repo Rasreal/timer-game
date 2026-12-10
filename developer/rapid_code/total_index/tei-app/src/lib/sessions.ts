@@ -1,6 +1,9 @@
 import { supabase } from './supabase';
 import type { SessionRow } from './database.types';
 import type { CalculatorId } from './tei';
+import { cleanNotes, type SessionNotes } from './notes';
+
+export { NOTES_LIMITS, cleanNotes, hasNotes, type SessionNotes } from './notes';
 
 export interface SaveSessionArgs {
   userId: string;
@@ -19,6 +22,8 @@ export interface SaveSessionArgs {
   exercises?: number | null;
   circuits?: number | null;
   yogaMinutes?: number | null;
+  /** The optional notes from the SAVE pop-up (Ken's Dec 2026 edits). */
+  notes?: SessionNotes | null;
 }
 
 /**
@@ -45,6 +50,8 @@ export async function saveSession(
       exercises: args.exercises ?? null,
       circuits: args.circuits ?? null,
       yoga_minutes: args.yogaMinutes ?? null,
+      notes_title: cleanNotes(args.notes).title,
+      notes: cleanNotes(args.notes).notes,
     })
     .select()
     .single();
@@ -104,7 +111,9 @@ export async function latestSession(): Promise<{
   return { data: data ?? null, error: error ? error.message : null };
 }
 
-export type UpdateSessionArgs = Omit<SaveSessionArgs, 'userId'>;
+// Correcting a session's values leaves its notes alone; they have their own
+// editor and `updateSessionNotes`.
+export type UpdateSessionArgs = Omit<SaveSessionArgs, 'userId' | 'notes'>;
 
 /**
  * Correct a saved session — its values and/or when it happened. Reached by
@@ -130,6 +139,22 @@ export async function updateSession(
       circuits: args.circuits ?? null,
       yoga_minutes: args.yogaMinutes ?? null,
     })
+    .eq('id', id)
+    .select()
+    .single();
+
+  return { data: data ?? null, error: error ? error.message : null };
+}
+
+/** Replace a saved session's notes ("Review Session Notes"). */
+export async function updateSessionNotes(
+  id: string,
+  notes: { title?: string | null; notes?: string | null },
+): Promise<{ data: SessionRow | null; error: string | null }> {
+  const clean = cleanNotes(notes);
+  const { data, error } = await supabase
+    .from('sessions')
+    .update({ notes_title: clean.title, notes: clean.notes })
     .eq('id', id)
     .select()
     .single();

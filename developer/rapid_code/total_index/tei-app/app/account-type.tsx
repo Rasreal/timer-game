@@ -24,6 +24,7 @@ import {
 import { useAuth } from '../src/auth';
 import { useStore, type Tier } from '../src/store';
 import { colors, useAccent } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 function label(t: Tier): string {
   return t === 'elemental' ? 'Elemental' : t === 'basic' ? 'Basic' : 'Premium';
@@ -183,6 +184,7 @@ export default function AccountType() {
         )}
         {sheetNote && <Toast message={sheetNote} />}
       </Modal>
+      <StatusBarScrim color={'#2E2E2E'} />
     </View>
   );
 }

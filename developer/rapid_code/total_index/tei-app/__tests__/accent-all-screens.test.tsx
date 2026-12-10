@@ -57,10 +57,6 @@ jest.mock('expo-linking', () => ({
   ...jest.requireActual('expo-linking'),
   createURL: jest.fn(() => 'tei://subscribe'),
 }));
-jest.mock('react-native-webview', () => {
-  const { View } = require('react-native');
-  return { __esModule: true, default: View };
-});
 
 const mockedAuth = useAuth as jest.MockedFunction<typeof useAuth>;
 

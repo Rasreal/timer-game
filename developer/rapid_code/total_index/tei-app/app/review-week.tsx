@@ -32,6 +32,7 @@ import {
 } from '../src/lib/review';
 import type { SessionRow } from '../src/lib/database.types';
 import { colors, useAccent } from '../src/theme';
+import { StatusBarScrim } from '../src/components/StatusBarScrim';
 
 /**
  * "TEI - 7 Days in Review" (Ken's 22 Oct 2026 mock-ups), reached by
@@ -176,6 +177,7 @@ export default function ReviewWeek() {
           router.replace('/home');
         }}
       />
+      <StatusBarScrim color={REVIEW_GREY} />
     </View>
   );
 }
