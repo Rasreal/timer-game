@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Linking } from 'react-native';
 import { renderScreen } from '../helpers/render';
 
 jest.mock('../../src/lib/supabase', () => ({ supabase: {} }));
@@ -261,11 +262,14 @@ describe('app/create-account.tsx — Create TEI Account', () => {
     expect(router.replace).toHaveBeenCalledWith('/account-type');
   });
 
-  it('the Terms and Conditions link only toasts placeholder copy — it does not navigate', () => {
+  it('the Terms and Conditions link opens the Rhino Athletics Terms of Service in the browser', () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderScreen(<CreateAccount />);
 
     fireEvent.press(screen.getByText('Terms and Conditions'));
 
+    expect(open).toHaveBeenCalledWith('https://www.rhinoathletics.com/terms-of-service');
+    open.mockRestore();
     expect(router.push).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });

@@ -451,12 +451,20 @@ describe('Profile — Delete Account (App Store 5.1.1(v))', () => {
     expect(deleteMyAccount).not.toHaveBeenCalled();
   });
 
-  it('KEEP closes the confirmation and deletes nothing', () => {
+  it('CANCEL closes the confirmation and deletes nothing', () => {
     renderMain(<Profile />);
     fireEvent.press(screen.getByLabelText('Delete account'));
-    fireEvent.press(screen.getByLabelText('Keep account'));
+    expect(screen.getByText('CANCEL')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Cancel, keep my account'));
     expect(screen.queryByText('Delete your account?')).toBeNull();
     expect(deleteMyAccount).not.toHaveBeenCalled();
+  });
+
+  it('links the Privacy Policy, Terms of Service and Support pages', () => {
+    renderMain(<Profile />);
+    expect(screen.getByLabelText('Privacy Policy')).toBeTruthy();
+    expect(screen.getByLabelText('Terms of Service')).toBeTruthy();
+    expect(screen.getByLabelText('Support')).toBeTruthy();
   });
 
   it('deletes the account on DELETE', async () => {
@@ -466,17 +474,21 @@ describe('Profile — Delete Account (App Store 5.1.1(v))', () => {
     await waitFor(() => expect(deleteMyAccount).toHaveBeenCalledTimes(1));
   });
 
-  it('mentions the subscription only on a paid tier', () => {
+  it('tells a paid member their subscription is cancelled immediately', () => {
     signedIn({ profile: makeProfile({ tier: 'basic' }) });
     renderMain(<Profile />);
     fireEvent.press(screen.getByLabelText('Delete account'));
-    expect(screen.getByText(/subscription is cancelled now/)).toBeTruthy();
+    expect(
+      screen.getByText('Your TEI subscription is cancelled immediately, so you will not be charged again.'),
+    ).toBeTruthy();
   });
 
-  it('leaves the subscription line out on Elemental', () => {
+  it('states the subscription cancellation on Elemental too', () => {
     renderMain(<Profile />);
     fireEvent.press(screen.getByLabelText('Delete account'));
-    expect(screen.queryByText(/subscription is cancelled now/)).toBeNull();
+    expect(
+      screen.getByText('Any active TEI subscription is cancelled immediately, so no further charges are made.'),
+    ).toBeTruthy();
   });
 
   it('shows a failure in the confirmation', async () => {

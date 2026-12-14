@@ -65,6 +65,13 @@ beforeEach(() => {
 });
 
 describe('app/subscribe.tsx', () => {
+  it('links the Privacy Policy, Terms of Service and Support pages next to the payment button', async () => {
+    renderScreen(<Subscribe />);
+    expect(await screen.findByLabelText('Privacy Policy')).toBeTruthy();
+    expect(screen.getByLabelText('Terms of Service')).toBeTruthy();
+    expect(screen.getByLabelText('Support')).toBeTruthy();
+  });
+
   it('requests a hosted Stripe Checkout URL without collecting card data in-app', async () => {
     renderScreen(<Subscribe />);
     await waitFor(() => expect(screen.getByText('TEI Basic')).toBeTruthy());

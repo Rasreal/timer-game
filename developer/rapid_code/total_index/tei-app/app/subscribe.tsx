@@ -27,6 +27,7 @@ import {
   type SubscriptionSnapshot,
 } from '../src/lib/billing';
 import { colors, useAccent } from '../src/theme';
+import { LegalLinks } from '../src/components/LegalLinks';
 
 function selectedTier(value: string | string[] | undefined): PaidTier {
   return value === 'premium' ? 'premium' : 'basic';
@@ -366,6 +367,7 @@ function Checkout() {
             </Pressable>
           )}
           <Text style={styles.finePrint}>Payments, cards, cancellations, and invoices are managed by Stripe.</Text>
+          <LegalLinks color="#b8b8b8" center />
         </>
       )}
     </View>

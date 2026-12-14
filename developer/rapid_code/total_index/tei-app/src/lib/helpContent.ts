@@ -2,8 +2,9 @@
  * Copy for the pop-ups behind the Home tiles' ellipsis options. Calculate,
  * Review and Profile use Ken's final copy from his 30 Oct 2026 edits ("Required
  * Copy for Ellipses and Information Icons", two typos corrected). The Plan
- * topics are still DRAFT copy for him to approve, and the "How to use" videos
- * are to be produced at the end of the Beta Test.
+ * topics are still DRAFT copy for him to approve. Ken sent the Calculate,
+ * Review and Profile "How to use" videos (YouTube Shorts) on 12 Dec 2026; the
+ * Plan video is still to come.
  *
  * A paragraph may open with a **bold lead-in**, as in Ken's pop-up boxes.
  */
@@ -17,6 +18,8 @@ export interface HelpTopic {
   bullets?: string[];
   /** Video pages show a "coming soon" panel until Ken supplies the link. */
   video?: boolean;
+  /** YouTube id of Ken's "How to use..." Short (vertical), once he has sent it. */
+  youtubeId?: string;
   cta?: { label: string; route: string };
 }
 
@@ -39,6 +42,7 @@ export const HELP_TOPICS = {
   'calculator-video': {
     title: 'How to use TEI Standard Strength Calculator',
     video: true,
+    youtubeId: 'dkmd_AUz5DA', // Ken, 12 Dec 2026
     paragraphs: [
       'Enter your Sets, the Seconds you rested between them, how hard the session felt (% Exert) and any cardio Minutes, then tap Calculate TEI.',
       'Not sure what a value means? Tap the ••• under any circle for a guided explanation.',
@@ -47,6 +51,7 @@ export const HELP_TOPICS = {
   'review-video': {
     title: 'How to use TEI Review',
     video: true,
+    youtubeId: '1KzIgTnhTLE', // Ken, 12 Dec 2026
     paragraphs: [
       'Tap a day on the calendar to see that week’s total. Double-tap a day to see the week’s sessions. Press and hold a day to open its session and correct it.',
     ],
@@ -77,6 +82,7 @@ export const HELP_TOPICS = {
   'profile-video': {
     title: 'How to use TEI Profile',
     video: true,
+    youtubeId: 'xOuQiTQmrJw', // Ken, 12 Dec 2026
     paragraphs: [
       'Your Profile holds your name, email, accent color and subscription. Tap Edit to change your details.',
     ],

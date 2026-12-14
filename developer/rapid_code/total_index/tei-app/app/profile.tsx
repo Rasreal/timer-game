@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { KeyboardAwareScrollView } from '../src/components/KeyboardAware';
 import { DeleteAccountButton } from '../src/components/DeleteAccountButton';
+import { LegalLinks } from '../src/components/LegalLinks';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackArrow, Ellipsis, RhinoWordmark } from '../src/components/Chrome';
 import { EyeIcon } from '../src/components/Icons';
@@ -339,6 +340,7 @@ export default function Profile() {
 
         {/* App Store guideline 5.1.1(v): accounts can be deleted in the app. */}
         <DeleteAccountButton paid={tier === 'basic' || tier === 'premium'} />
+        <LegalLinks />
       </KeyboardAwareScrollView>
       <StatusBarScrim color={'#fff'} dark />
     </View>

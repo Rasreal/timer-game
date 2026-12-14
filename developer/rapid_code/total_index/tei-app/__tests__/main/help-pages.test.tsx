@@ -24,9 +24,32 @@ describe('help pop-ups behind the tile ellipses', () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ topic: id });
     renderMain(<InfoPage />);
     expect(screen.getByText(topic.title)).toBeTruthy();
-    if ('video' in topic && topic.video) {
+    if ('youtubeId' in topic && topic.youtubeId) {
+      expect(screen.getByTestId('youtube-short')).toBeTruthy();
+      expect(screen.queryByText('Video coming soon')).toBeNull();
+    } else if ('video' in topic && topic.video) {
       expect(screen.getByText('Video coming soon')).toBeTruthy();
     }
+  });
+
+  it.each([
+    ['calculator-video', 'dkmd_AUz5DA'],
+    ['review-video', '1KzIgTnhTLE'],
+    ['profile-video', 'xOuQiTQmrJw'],
+  ])("plays Ken's %s Short (%s) inside the app", (id, videoId) => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ topic: id });
+    renderMain(<InfoPage />);
+    fireEvent(screen.getByTestId('youtube-short'), 'layout', { nativeEvent: { layout: { width: 300 } } });
+    const web = screen.getByTestId('webview');
+    expect(web.props.source.html).toContain(`https://www.youtube.com/embed/${videoId}?`);
+    expect(web.props.source.baseUrl).toBe('https://tei-app-blue.vercel.app/');
+  });
+
+  it('keeps the Plan video as "coming soon" until Ken sends it', () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ topic: 'plan-video' });
+    renderMain(<InfoPage />);
+    expect(screen.getByText('Video coming soon')).toBeTruthy();
+    expect(screen.queryByTestId('youtube-short')).toBeNull();
   });
 
   it("uses Ken's 30 Oct copy, typos corrected", () => {

@@ -56,12 +56,11 @@ export function DeleteAccountButton({ paid }: { paid: boolean }) {
               This permanently deletes your TEI account and everything saved in
               it: your sessions, notes and plans.
             </Text>
-            {paid && (
-              <Text style={styles.body}>
-                Your TEI subscription is cancelled now, and you will not be
-                charged again.
-              </Text>
-            )}
+            <Text style={styles.body}>
+              {paid
+                ? 'Your TEI subscription is cancelled immediately, so you will not be charged again.'
+                : 'Any active TEI subscription is cancelled immediately, so no further charges are made.'}
+            </Text>
             <Text style={[styles.body, styles.strong]}>This cannot be undone.</Text>
             {error && <Text style={styles.error}>{error}</Text>}
             <View style={styles.actions}>
@@ -69,10 +68,10 @@ export function DeleteAccountButton({ paid }: { paid: boolean }) {
                 onPress={() => setConfirming(false)}
                 disabled={deleting}
                 accessibilityRole="button"
-                accessibilityLabel="Keep account"
+                accessibilityLabel="Cancel, keep my account"
                 style={styles.btn}
               >
-                <Text style={styles.btnText}>KEEP</Text>
+                <Text style={styles.btnText}>CANCEL</Text>
               </Pressable>
               <Pressable
                 onPress={() => void remove()}

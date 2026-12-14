@@ -16,6 +16,7 @@ import { useStore } from '../src/store';
 import { passwordRules } from '../src/lib/password';
 import { colors, useAccentTint } from '../src/theme';
 import { StatusBarScrim } from '../src/components/StatusBarScrim';
+import { openLegalPage } from '../src/lib/legal';
 
 /** Screen 7 — Create TEI Elemental Account (white background per spec). */
 export default function CreateAccount() {
@@ -186,9 +187,8 @@ export default function CreateAccount() {
             I accept{' '}
             <Text
               style={{ textDecorationLine: 'underline' }}
-              onPress={() =>
-                showToast('Terms & Conditions are placeholder copy.')
-              }
+              onPress={() => openLegalPage('terms')}
+              accessibilityRole="link"
             >
               Terms and Conditions
             </Text>

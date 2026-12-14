@@ -65,3 +65,11 @@ jest.spyOn(console, 'error').mockImplementation((...a) => {
 // The first-time tour would cover screens under test; __tests__/tour.test.tsx
 // turns it back on.
 globalThis.__TEI_DISABLE_TOURS__ = true;
+
+// react-native-webview is native-only; render a plain View that keeps its props
+// so tests can read the source and call its callbacks.
+jest.mock('react-native-webview', () => {
+  const { View } = require('react-native');
+  const WebView = (props) => require('react').createElement(View, { ...props, testID: 'webview' });
+  return { WebView, default: WebView };
+});

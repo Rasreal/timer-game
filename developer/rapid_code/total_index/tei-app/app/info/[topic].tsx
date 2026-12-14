@@ -5,6 +5,7 @@ import { OutlineButton } from '../../src/components/Chrome';
 import { PopupCard, PopupScrim, popupText } from '../../src/components/PopupCard';
 import { helpTopic } from '../../src/lib/helpContent';
 import { colors, useAccent } from '../../src/theme';
+import { YouTubeShort } from '../../src/components/video/YouTubeShort';
 
 /**
  * One "Information Button Pop Up" behind a Home tile's ellipsis option (Ken's
@@ -27,7 +28,9 @@ export default function InfoPage() {
           <Text style={popupText.body}>This page could not be found.</Text>
         ) : (
           <>
-            {topic.video && (
+            {topic.youtubeId ? (
+              <YouTubeShort videoId={topic.youtubeId} borderColor={accent} />
+            ) : topic.video && (
               <View style={[styles.video, { borderColor: accent }]}>
                 <Text style={[styles.play, { color: accent }]}>▶</Text>
                 <Text style={styles.videoText}>Video coming soon</Text>
