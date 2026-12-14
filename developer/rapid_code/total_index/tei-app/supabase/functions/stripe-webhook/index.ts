@@ -2,6 +2,7 @@ import {
   AccountGoneError,
   adminClient,
   json,
+  NotTeiSubscriptionError,
   stripeGet,
   syncStripeSubscription,
   type StripeSubscription,
@@ -65,8 +66,10 @@ Deno.serve(async (req) => {
       }
     } catch (error) {
       // The account was deleted (delete-account cancels the subscription
-      // first): nothing left to update, so record the event and move on.
-      if (!(error instanceof AccountGoneError)) throw error;
+      // first), or the subscription belongs to another Rhino Athletics product
+      // on the same Stripe account: nothing to update, so record the event and
+      // move on instead of making Stripe retry it.
+      if (!(error instanceof AccountGoneError) && !(error instanceof NotTeiSubscriptionError)) throw error;
     }
 
     // Record the event only after the Stripe state is safely reflected in TEI.

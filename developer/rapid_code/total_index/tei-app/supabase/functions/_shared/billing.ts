@@ -116,6 +116,18 @@ export class AccountGoneError extends Error {
   }
 }
 
+/**
+ * Thrown when a Stripe subscription is not a TEI one. The Stripe account is
+ * shared with Rhino Athletics' other products (Kartra, WordPress), so the
+ * webhook also receives their subscription events and must skip them.
+ */
+export class NotTeiSubscriptionError extends Error {
+  constructor() {
+    super('Subscription has no TEI user or plan metadata.');
+    this.name = 'NotTeiSubscriptionError';
+  }
+}
+
 export async function stripeGet(path: string) {
   const secret = Deno.env.get('STRIPE_SECRET_KEY');
   if (!secret) throw new Error('Stripe is not configured.');
@@ -155,7 +167,7 @@ export async function syncStripeSubscription(subscription: StripeSubscription): 
   }
 
   if (!userId || !isPaidTier(tier)) {
-    throw new Error('Subscription has no TEI user or plan metadata.');
+    throw new NotTeiSubscriptionError();
   }
 
   // A member who deleted their account has no profile left; recording the
